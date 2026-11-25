@@ -11,6 +11,10 @@ problema já apareceu, comece por [Solução de problemas](../troubleshooting/).
 - **Sem o `.env`, o receptor não sobe.** A casca, o tv3ws, o `aop-cc`, o `bcast-sim` e o broker só sobem com os perfis
   do compose, que o `.env.example` liga. Sem ele, só o Redis e a borda ficam de pé
   ([Instalação](../instalacao/)).
+- **O `docker compose` rodado em `infra/` sobe só a infraestrutura.** O compose do `infra/` entra
+  pelo `include:` do `docker-compose.yml` da raiz; de dentro de `infra/`, a casca, o tv3ws, o
+  `aop-cc` e o `bcast-sim` ficam de fora. Rode sempre na raiz do clone
+  ([Arquitetura](../arquitetura/)).
 - **`docker compose up -d` não anuncia a TV na rede.** Quem sobe o anunciante é o `./tv30 up`
   ([Descoberta na rede](../instalacao/#descoberta-na-rede)).
 - **A imagem publicada pode estar atrás do seu clone.** Sem `--build`, você roda e testa a `latest` do

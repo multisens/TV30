@@ -1,63 +1,62 @@
 # Testbed de Codificação de Aplicações da TV 3.0
 
-![Node Version](https://img.shields.io/badge/Node.js-23.11.1-blueviolet?logo=nodedotjs)  ![MQTT](https://img.shields.io/badge/MQTT-blueviolet?logo=mqtt)  ![Docker](https://img.shields.io/badge/Docker-blue?logo=docker)
+Um receptor de TV 3.0 que roda no seu computador, para estudar e experimentar com a camada de
+Codificação de Aplicações da TV digital brasileira, definida pela ABNT NBR 25608.
 
-O **Testbed TV 3.0** é um testbed aberto da camada de Codificação de Aplicações (ABNT NBR 25608) do padrão brasileiro de TV digital interativa **TV 3.0**. Implementa, em microsserviços, os papéis da plataforma TV 3.0:
-- o receptor (AoP);
-- os TV 3.0 WebServices (tv3ws);
-- o núcleo comum da plataforma (`aop-cc`): aquisição da sinalização, comporta, Application Context Cache e ciclo de vida das aplicações;
-- a emissora simulada (`bcast-sim`).
+O testbed é um receptor simulado, inteiro em containers Docker, ao lado de uma emissora também
+simulada. Ele foi feito para a pesquisa e o ensino: serve para aprender a norma, testar aplicações,
+experimentar serviços de TV e propor funcionalidades para versões futuras da TV 3.0. Não é um
+receptor de produção nem um receptor certificado.
 
-Por baixo, uma infraestrutura de apoio escolhida por este projeto:
-- a borda KrakenD (`edgegateway`);
-- o broker MQTT (Mosquitto, com plugin C de validação de schema);
-- o estado em Redis.
-
-> **Norma × implementação:** a ABNT NBR 25608 especifica os TV 3.0 WebServices (Anexo C), o gerenciador de perfis (8.7) e o de privacidade (8.8). O transporte interno via **MQTT**, a **borda KrakenD** e o **Redis** são decisões de arquitetura deste testbed: **não fazem parte da norma**.
-
-É um **monorepo com submodules Git**, orquestrado por um único `docker-compose.yml` na raiz. A stack sobe inteira de uma vez, em qualquer host `amd64` com Docker, sem build local; no Mac com Apple Silicon, o build local é necessário (Pré-requisitos). As imagens vêm do Docker Hub, publicadas pelos workflows de cada submodule. Depois de um `git pull`, rode `docker compose pull` para atualizar as imagens locais.
+**Documentação:** <https://multisens.com.br/TV30/>
 
 ---
 
-## Pré-requisitos
+## Em poucos comandos
 
-- **Docker Engine** e **Compose v2** (`docker compose`, não `docker-compose`).
-- **Git** com suporte a submodules.
-- **Mac com Apple Silicon:** as imagens publicadas são `amd64`. Rode `docker compose build` antes de subir.
-- **Windows:** WSL2 configurado como em [Instalação](./docs/src/content/docs/instalacao.md#windows--wsl2).
-
----
-
-## Quick start
+Num Linux com Docker, Docker Compose v2 e Git (no Windows, dentro do WSL2):
 
 ```bash
 git clone --recurse-submodules https://github.com/multisens/TV30.git
 cd TV30
 cp .env.example .env
-./tv30 up            # Windows: .\tv30.ps1 up
+./tv30 up
 ```
 
-Abra http://localhost:8080, a interface do receptor (AoP). Para descer: `./tv30 down`.
+Abra `http://localhost:8080` no navegador: é a tela da TV. Para descer, `./tv30 down`.
 
-O `./tv30 up` faz o `docker compose up -d` e sobe o anunciante da descoberta SSDP, que roda no host, fora do Docker. Também há `./tv30 status` e `./tv30 logs`. Só `docker compose up -d` também funciona, mas sem a descoberta.
-
-> **Primeira subida, o que acontece sozinho:** três tarefas preparam o ambiente antes dos serviços.
-> - O `preflight` diagnostica DNS e portas ocupadas e imprime os avisos no início do log (`docker logs tv30-preflight`). Se a subida falhar com `address already in use`, o dono da porta já está nomeado ali; a triagem completa está em [`docs/src/content/docs/troubleshooting.md`](./docs/src/content/docs/troubleshooting.md).
-> - O `userfiles-seed` cria e popula `./user-files` a partir do template.
-> - O `tls-init` gera o certificado do receptor em `.tv30/tls`.
->
-> O `tv3ws/.env` é opcional.
-
-> **Importante: não rode `docker compose` em `infra/`.** O `infra/` é submodule, e o compose dele já entra pelo `include:` do `docker-compose.yml` da raiz. Subido de dentro de `infra/`, o compose não vê os serviços `aop-shell`, `tv3ws`, `aop-cc` e `bcast-sim`.
-
-> **Importante: sem `.env` na raiz, os serviços principais ficam de fora sem aviso.** O `aop-shell`, o `tv3ws`, o `aop-cc`, o `bcast-sim`, o `mqtt-broker` e o `sysctl-init` têm `profiles` no compose. Sem `COMPOSE_PROFILES=mqtt,linux`, que vem no `.env.example`, só sobe a infra. Comece sempre com `cp .env.example .env`.
+No macOS com Apple Silicon, rode `docker compose build` antes de subir. O macOS e o Windows têm
+passos próprios, descritos em [Instalação](https://multisens.com.br/TV30/instalacao/).
 
 ---
 
-## Documentação
+## Por onde seguir
 
-A documentação está em [`docs/`](./docs/src/content/docs/index.mdx), que é a fonte única:
-- [Instalação](./docs/src/content/docs/instalacao.md): pré-requisitos, `.env`, portas, HTTPS e submódulos;
-- [Arquitetura](./docs/src/content/docs/arquitetura.mdx) e as demais páginas de *Referência*;
-- [Escopo, limites e decisões](./docs/src/content/docs/escopo.mdx);
-- [Solução de problemas](./docs/src/content/docs/troubleshooting.md).
+- [A TV 3.0 AoP em 5 minutos](https://multisens.com.br/TV30/aop-em-5-minutos/): as peças da
+  plataforma, as camadas da tela e o caminho do espectador.
+- [Subir e passear pela TV](https://multisens.com.br/TV30/subir-e-passear/): o que experimentar em
+  cada tela e como conferir por dentro o que a plataforma fez.
+- [Escopo, limites e decisões](https://multisens.com.br/TV30/escopo/): o que está implementado.
+- [Arquitetura](https://multisens.com.br/TV30/arquitetura/): módulos, containers, APIs, mensagens e
+  estado.
+- [Solução de problemas](https://multisens.com.br/TV30/troubleshooting/): sintomas comuns, causa e
+  o que fazer.
+
+---
+
+## Repositório
+
+O `TV30` é um monorepo com um submódulo Git por componente, orquestrado pelo `docker-compose.yml` da
+raiz:
+
+| Submódulo | O que é |
+|---|---|
+| [`aop-shell`](https://github.com/multisens/aop-shell) | A casca da plataforma: as camadas da tela e as interfaces de usuário |
+| [`aop-cc`](https://github.com/multisens/aop-cc) | O núcleo da plataforma: sinalização, comporta, Application Context Cache e ciclo de vida das aplicações |
+| [`tv3ws`](https://github.com/multisens/TV3WS) | Os TV 3.0 WebServices |
+| [`bcast-sim`](https://github.com/multisens/bcast-sim) | A emissora simulada |
+| [`infra`](https://github.com/multisens/Infra) | A borda, o broker MQTT e o Redis |
+
+- [CHANGELOG.md](./CHANGELOG.md): as versões do testbed.
+- [CONTRIBUTING.md](./CONTRIBUTING.md): como contribuir.
+- [LICENSE](./LICENSE): Apache-2.0.
