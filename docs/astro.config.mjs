@@ -4,7 +4,7 @@ import starlight from '@astrojs/starlight';
 const REPOSITORY_URL = 'https://github.com/multisens/TV30';
 
 export default defineConfig({
-    site: 'https://multisens.github.io',
+    site: 'https://multisens.com.br',
     base: '/TV30',
     // Pages merged into others keep their published addresses.
     redirects: {

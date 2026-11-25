@@ -94,7 +94,7 @@ bash infra/redis/test/run.sh all   # ou um modo: static, functions, contract, im
 |---|---|
 | `static` | Nenhum serviço grava no Redis por fora das funções do esquema |
 | `functions` (o padrão, sem argumento) | Cada função aceita o que o esquema permite e recusa, sem gravar nada, cada violação |
-| `contract` | O tv3ws, a casca e a borda de verdade contra as funções |
+| `contract` | O tv3ws, a casca, a borda e o `aop-cc` de verdade contra as funções |
 | `image` | O build da imagem do Redis, a carga inicial e o healthcheck |
 
 ### Broker

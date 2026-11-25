@@ -117,5 +117,40 @@ Os valores padrão são os do perfil de receptor 4K@60.
 
 - O `aop-cc` roda só em container, porque o compose fixa o endereço por que os outros containers o
   alcançam: [Desenvolvimento com serviço no host](../dev-local/).
-- Os testes (`go vet ./...` e `go test ./...`, em `aop-cc/`): [Como testar](../como-testar/).
-- As variáveis de ambiente e os pacotes do código: o `README.md` do `aop-cc`.
+- Os testes (`go vet ./...` e `go test ./...`, em `aop-cc/`): [Como testar](../como-testar/). O
+  contrato de `internal/storage` com as funções do Redis roda com `TV30_REDIS_TEST=<host>:<porta>`;
+  `bash infra/redis/test/run.sh contract` sobe o Redis e o roda.
+
+As variáveis de ambiente, conferidas na partida:
+
+| Variável | O que é |
+|---|---|
+| `MQTT_HOST` | O broker, `host` ou `host:porta` (porta padrão 1883) |
+| `REDIS_HOST` | O Redis com a biblioteca `tv30`, `host` ou `host:porta` (porta padrão 6379) |
+| `SIGNALING_BASE_URL` | A base da sinalização do `bcast-sim`, absoluta e terminada em `/` |
+| `OBJECT_PROXY_PORT` | A porta da comporta; a aquisição a alcança em `127.0.0.1` |
+| `OBJECT_PROXY_PUBLIC_PORT` | A mesma porta, como o navegador a alcança, nas origens das aplicações e nas URLs dos eventos |
+| `APPS_DOMAIN` | O domínio das origens das aplicações, como `apps.localhost` |
+| `CACHE_PORT` | A porta das rotas do cache, alcançada em `127.0.0.1` |
+| `CACHE_QUOTA_BYTES` | A quota do cache por contexto de serviço DTV (padrão 112000000) |
+| `CACHE_TOTAL_BYTES` | O total do cache (padrão 500000000) |
+| `LOG_LEVEL` | `ERROR`, `INFO` (padrão) ou `DEBUG` |
+
+Os pacotes do código:
+
+| Pacote | O que faz |
+|---|---|
+| `internal/lls` | A varredura de `<sinalização>/lls`: um tópico por tabela da LLS e a marca de varredura |
+| `internal/sls` | O pacote SLS (`multipart/related`): o envelope primeiro, um tópico por fragmento |
+| `internal/acquisition` | O ciclo: a varredura, depois o descritor de emissão e a SLS de cada serviço |
+| `internal/proxy` | A comporta: a família de serviço, a de aplicação e os eventos de objeto |
+| `internal/carousel` | A S-TSID e o descritor juntos: passagens, vencimento, templates, USBD, pacote de entrada |
+| `internal/cache` | O cache de aplicações: admissão, remoção e rotas de leitura |
+| `internal/lifecycle` | O gerente de ciclo de vida: BALD, lançamento, encerramento, origem associada |
+| `internal/storage` | As escritas no Redis, só pelas funções da biblioteca `tv30` |
+| `internal/emission` | O descritor de emissão e a contagem das passagens do canal de sinalização |
+| `internal/retained` | A última versão publicada em cada tópico, em memória |
+| `internal/broker` | Publicação MQTT 5, QoS 1, retida, e assinatura |
+| `internal/topics` | Os nomes dos tópicos |
+| `internal/origin` | A busca HTTP no `bcast-sim` |
+| `internal/config` | O ambiente, conferido na partida |

@@ -55,7 +55,13 @@ servicos/<serviceId>/
 - As declarações podem citar as bases `${LIVE_BASE_URL}`, `${SERVICES_BASE_URL}` e
   `${SIGNALING_BASE_URL}`, que o compose define.
 - Um arquivo do carrossel com `contentType` `multipart/related` é um pacote de entrada: a pasta de
-  mesmo nome em `arquivos/` vira o pacote.
+  mesmo nome em `arquivos/` vira o pacote, uma parte por arquivo, com `Content-Location` relativo à
+  pasta e `Content-Transfer-Encoding: binary`. A pasta só pode ter arquivos de tipo de mídia
+  conhecido.
+- Na S-TSID, o `appContextIdList` de um fluxo leva também o `appContextId` de cada pacote de entrada
+  cujo `lctTSIRef` lista esse fluxo.
+- Quando o carrossel tem um fluxo com `fileTemplate` em `live/`, a MPD leva o `MPD.BaseURL`
+  relativo `/live/`, resolvido contra a comporta; sem ele, o `LIVE_BASE_URL` absoluto.
 
 Um serviço novo é uma pasta nova em `servicos/` e o `serviceId` na lista `services` de um canal. O
 passo a passo, numa pasta de emissão própria, está em
@@ -77,6 +83,12 @@ Cada fluxo é um vídeo pré-gravado, repetido em loop como se fosse ao vivo. To
 declaração do fluxo e do relógio: a janela ao vivo avança sozinha, sem estado guardado. O mesmo fluxo
 sai em HLS (fMP4) e em DASH, com a mesma linha de tempo.
 
+- Antes do primeiro segmento, as rotas da janela respondem 503 com `Retry-After`, e o pacote SLS
+  também responde 503. Um segmento fora da janela recebe 404.
+- A MPD lista os segmentos disponíveis de cada fluxo e por isso muda a cada segmento novo.
+- **Trocar os segmentos de um fluxo exige um `availabilityStartTime` novo.** Sem ele, a declaração
+  anterior continua valendo, e o motivo vai para o log.
+
 Os segmentos dos exemplos estão no repositório. Para gerar outros, a ferramenta de preparação recorta
 um arquivo de vídeo em segmentos fMP4 de duração exata, um fluxo por componente, e escreve as
 declarações; precisa do `ffmpeg` e do `ffprobe`:
@@ -87,8 +99,56 @@ npm run prepare-content -- --source <arquivo> --services-dir example/servicos --
     --video-stream-id <id>-video --audio-stream-id <id>-audio
 ```
 
-`scripts/make-example.sh` refaz os fluxos sintéticos dos exemplos: barras de cor com o número do serviço
-e um contador de quadros, e um bipe a cada segundo.
+As opções, com o valor padrão:
+
+| Opção | O que é |
+|---|---|
+| `--source` | O arquivo de origem, com vídeo e áudio |
+| `--services-dir` | A pasta `servicos/` de uma pasta de emissão |
+| `--service-id`, `--video-stream-id`, `--audio-stream-id` | O serviço e os ids dos dois fluxos |
+| `--segment-duration` | A duração desejada do segmento, em segundos (4) |
+| `--max-lap-duration` | O teto da duração do loop, em segundos |
+| `--availability-start` | O início da linha de tempo, em ISO 8601 (o instante corrente) |
+| `--window-size` | Os segmentos da janela ao vivo (5) |
+| `--video-encoder`, `--video-bitrate` | O codificador e a taxa do vídeo (`libx264`, `2M`) |
+| `--audio-encoder`, `--audio-bitrate`, `--audio-frame-size` | O codificador, a taxa e o tamanho de quadro do áudio (`aac`, `128k`, 1024) |
+
+O loop é o maior múltiplo da unidade comum às durações de quadro do vídeo e do áudio que cabe na
+origem. Cada componente recebe a duração de segmento mais próxima de `--segment-duration` que divide
+o loop. A ferramenta confere o resultado com as mesmas checagens do simulador ao vivo e não escreve
+declaração nenhuma se alguma falhar.
+
+`scripts/make-example.sh [1001|1002]` refaz os fluxos sintéticos dos exemplos: barras de cor com o
+número do serviço e um contador de quadros, e um bipe a cada segundo.
 
 Os eventos de fluxo (`video/event`, repassados à aplicação como `stream_event`) não têm publicador: o
 `bcast-sim` ainda não os gera.
+
+## Desenvolver e testar
+
+- Os testes (`npm test` e `npx tsc --noEmit`, em `bcast-sim/`): [Como testar](../como-testar/).
+
+As variáveis de ambiente, conferidas na partida:
+
+| Variável | O que é |
+|---|---|
+| `PORT` | A porta HTTP |
+| `EMISSION_DIR` | A pasta de emissão, com `canais/` e `servicos/` |
+| `LIVE_BASE_URL` | A base do vídeo ao vivo, como os reprodutores a alcançam; é o `MPD.BaseURL` |
+| `SERVICES_BASE_URL` | A base dos arquivos dos serviços, como a plataforma a alcança; é a base do descritor de emissão |
+| `SIGNALING_BASE_URL` | A base da sinalização, como a plataforma a alcança |
+| `LOG_LEVEL` | `ERROR`, `INFO` (padrão) ou `DEBUG` |
+
+As três bases são absolutas e terminam em `/`. O caminho de cada uma é onde as rotas dela são
+montadas, e os três caminhos são distintos. Uma declaração que cite outra variável além das três é
+recusada.
+
+As partes do código:
+
+| Parte | Onde | Roda |
+|---|---|---|
+| Rotas da sinalização | `src/api/signaling`, `src/modules/emission` | no serviço |
+| Arquivos dos serviços | `src/api/services` | no serviço |
+| Simulador ao vivo | `src/api/live`, `src/modules/streams` | no serviço |
+| Ferramenta de preparação | `src/prepare` | na linha de comando, uma vez por arquivo de origem |
+| Leitura de ISO BMFF e checagens do fluxo | `src/media` | no simulador e na ferramenta |
