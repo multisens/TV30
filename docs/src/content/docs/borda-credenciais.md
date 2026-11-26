@@ -34,8 +34,8 @@ As duas servem as mesmas 27 rotas. O que muda é quem recebe 106:
 | interna (`Server-BaseURL`) | 44642, fixada pela C.3.4 | HTTP | ao cliente não local, fora de `/tv3/authorize` e `/tv3/token` (C.4.1.6) |
 | externa (`Server-SecureBaseURL`) | 44643 | HTTPS, terminado na borda | às rotas só do cliente local (`POST` e `DELETE /tv3/bind-context`, C.6.15.5, rotas por `handle`) e ao `/tv3/authorize`, para qualquer cliente (C.4.1.8) |
 
-- **Certificado.** Na primeira subida, a tarefa `tv30-tls-init` gera um certificado autoassinado em
-  `.tv30/tls`, sem ação do usuário (C.4.1.1). A borda o usa na 44643, e o `tv3ws`, no HTTPS interno,
+- **Certificado.** Na primeira partida, a borda gera um certificado autoassinado em `.tv30/tls`, sem
+  ação do usuário (C.4.1.1), e o reaproveita nas seguintes. A borda o usa na 44643, e o `tv3ws`, no HTTPS interno,
   no `serverCert` do pareamento e no `wss://` do dispositivo remoto.
 - **Variante.** `EDGE_VARIANT` diz onde a borda procura os serviços: `linux` (padrão, em container) ou
   `windows` (o serviço rodando no computador; [Desenvolvimento com serviço no host](../dev-local/)).

@@ -35,8 +35,6 @@ Sobem sete containers contínuos e quatro tarefas únicas. O `.env` da raiz prec
 | `bcast-sim` | 8082 (`LIVE_PUBLIC_PORT`) | a emissora simulada: sinalização, arquivos dos serviços e fluxos ao vivo |
 | `mqtt-broker` | 1883; WebSocket na 9001, em porta escolhida pelo Docker (`MQTT_WS_PUBLISH` fixa) | o broker, com o validador de esquema |
 | `redis` | 6379, só em `127.0.0.1`; inspeção na 18081, em porta escolhida pelo Docker | o armazenamento |
-| `tv30-preflight` | — | confere DNS e portas e para a subida se a 44642 estiver ocupada |
-| `tv30-tls-init` | — | gera o certificado do receptor em `.tv30/tls`, na primeira subida |
 
 Para saber a porta de host que o Docker escolheu, use `docker compose port <serviço> <porta>`, por
 exemplo `docker compose port mqtt-broker 9001`. Como fixar ou trocar as portas está em
@@ -49,15 +47,16 @@ Se um processo de dentro da borda ou do Redis cai, o container inteiro cai, e o 
 
 | Serviço | Espera |
 |---|---|
-| `edgegateway` | `tv30-preflight` e `tv30-tls-init` terminarem sem erro; `redis` saudável |
-| `tv3ws` | `redis` saudável; `mqtt-broker` iniciado; `tv30-tls-init` terminar sem erro |
+| `edgegateway` | `redis` saudável |
+| `tv3ws` | `redis` e `edgegateway` saudáveis; `mqtt-broker` iniciado |
 | `aop-shell` | `mqtt-broker` e `redis` iniciados |
 | `bcast-sim` | nada |
 | `aop-cc` | `redis` saudável; `mqtt-broker` e `bcast-sim` iniciados |
 
 O `redis` fica saudável depois de carregar as funções de escrita e aplicar a carga inicial
-([Modelo de dados Redis](../modelo-redis/)). O compose da raiz inclui o `infra/docker-compose.yml`, que
-não sobe sozinho: a borda depende do `tv30-preflight`, que só existe na raiz.
+([Modelo de dados Redis](../modelo-redis/)). A `edgegateway` fica saudável depois de ter o certificado
+do receptor em `.tv30/tls`, que ela gera na primeira partida, e as duas superfícies escutando. O compose
+da raiz inclui o `infra/docker-compose.yml`.
 
 ## Submódulos
 

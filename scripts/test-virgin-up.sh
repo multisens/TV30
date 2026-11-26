@@ -40,8 +40,8 @@ echo "[test] stack derrubado; subindo do zero..."
 docker compose up -d 2>&1 | tail -5
 
 sleep 12
-echo "== preflight =="
-docker logs tv30-preflight 2>&1 | tail -8
+echo "== edgegateway boot =="
+docker logs edgegateway 2>&1 | head -4
 echo "== tv3ws boot =="
 docker logs tv3ws 2>&1 | head -6
 echo "== containers =="

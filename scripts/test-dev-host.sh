@@ -160,8 +160,7 @@ compose() { COMPOSE_FILE=docker-compose.yml AUTH_ENFORCE=${DEVHOST_AUTH_ENFORCE:
 # Restore: the configuration of the .env (COMPOSE_FILE included).
 compose_env() { docker compose --profile mqtt --profile linux "$@"; }
 
-# Basic infrastructure and the one-shots it needs (the preflight comes as a
-# dependency of the edgegateway).
+# Basic infrastructure.
 INFRA="redis mqtt-broker edgegateway"
 # The transport layer: the broadcaster side and the Common Core that acquires
 # it and serves the applications.

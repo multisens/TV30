@@ -141,7 +141,7 @@ cmd=${1:-}
 cd "$ROOT" || exit 1
 case "$cmd" in
   up)
-    # The receiver certificate is generated in .tv30/tls by tls-init; the
+    # The receiver certificate is generated in .tv30/tls by the edge; the
     # directory created here belongs to the user, not to the root of Docker.
     mkdir -p "$STATE/tls"
     docker compose up -d "$@" || die "docker compose up falhou"

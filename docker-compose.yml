@@ -16,36 +16,6 @@ include:
 
 services:
 
-  # DNS and port diagnosis before startup. It blocks (exit 1, and the edge
-  # does not start) only when 44642 (C.3.4) is held by another process. Host
-  # network and pid, to see who holds each port.
-  preflight:
-    image: alpine:3
-    container_name: tv30-preflight
-    network_mode: host
-    pid: host
-    environment:
-      # Active profiles, from the root .env or the shell; a profile enabled only
-      # by --profile on the command line does not appear here.
-      COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
-      AOP_PUBLIC_PORT: ${AOP_PUBLIC_PORT:-8080}
-    volumes:
-      - ./scripts/preflight.sh:/preflight.sh:ro
-    command: sh /preflight.sh
-    restart: "no"
-
-  # Self-signed X.509 certificate of the receiver, generated on the first
-  # startup in .tv30/tls (infra/edgegateway/tls-init.sh, in the edge image).
-  tls-init:
-    image: ${DOCKERHUB_NS:-tv30}/tv30-edgegateway:${IMAGE_TAG:-latest}
-    container_name: tv30-tls-init
-    entrypoint: ["sh", "/usr/local/bin/tv30-tls-init"]
-    environment:
-      TLS_DIR: /tls
-    volumes:
-      - ./.tv30/tls:/tls
-    restart: "no"
-
   tv3ws:
     profiles: ["linux"]
     image: ${DOCKERHUB_NS:-tv30}/tv30-tv3ws:${IMAGE_TAG:-dev}
@@ -109,8 +79,9 @@ services:
         condition: service_healthy
       mqtt-broker:
         condition: service_started
-      tls-init:
-        condition: service_completed_successfully
+      # The receiver certificate, written by the edge (.tv30/tls).
+      edgegateway:
+        condition: service_healthy
     restart: unless-stopped
 
   aop-shell:

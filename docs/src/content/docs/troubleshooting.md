@@ -18,8 +18,8 @@ levam ao problema.
 
 Só as portas fixas do host colidem com outro processo: 44642, 44643, 8080, 1883, 6379 e a faixa
 45000–45199, e a UDP 1900 do anunciante, fora do Docker
-([Portas e endereços](../instalacao/#portas-e-endereços)). Antes da subida, a stack avisa quem
-segura a 1883, a 6379, a 44643 ou a 8080, e não sobe se a 44642 estiver ocupada.
+([Portas e endereços](../instalacao/#portas-e-endereços)). O Docker recusa a subida do serviço cuja
+porta está ocupada, com o erro acima.
 
 Triagem, nesta ordem:
 
@@ -50,8 +50,7 @@ sudo systemctl restart docker.socket docker.service
 | Sintoma | Causa | O que fazer |
 |---|---|---|
 | A porta é recusada de vez em quando e está livre logo depois | No Linux e no WSL2, a 44642, a 44643 e a faixa 45000–45199 ficam dentro da faixa de portas que o sistema sorteia para as conexões de saída | Suba de novo. Para tirá-las do sorteio, há `net.ipv4.ip_local_reserved_ports=44642-44643,44652-44655,45000-45199`, uma configuração do kernel da máquina, e não só do testbed |
-| A subida diz que a 44642 está ocupada com a stack de pé | Um processo fora do Docker está na 44642 | `sudo ss -ltnp \| grep 44642` |
-| A subida avisa que o container `tv3ws-ssdp` está de pé | Sobra de uma versão antiga: seria um segundo anunciante | `docker rm -f tv3ws-ssdp` |
+| `docker ps` mostra o container `tv3ws-ssdp` | Sobra de uma versão antiga: é um segundo anunciante SSDP | `docker rm -f tv3ws-ssdp` |
 | `The container name "/mqtt-broker" is already in use`, ou a 8080 ocupada pelo container `aop` | Sobra de uma versão anterior à renomeação dos serviços `mosquitto` para `mqtt-broker` e `aop` para `aop-shell`: os containers antigos ficam de pé, fora do projeto | `docker rm -f mqtt-broker aop` e suba de novo |
 | Depois de `git pull`, a pasta `aop/` continua na raiz, e `aop-shell/` está vazia | O submódulo mudou de pasta | `git submodule sync && git submodule update --init aop-shell`; confira que `aop/` não tem trabalho seu e apague a pasta |
 
