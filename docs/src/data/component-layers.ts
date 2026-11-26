@@ -208,7 +208,8 @@ const links: Link[] = [
         detail: 'O componente publica a URL da página em <code>aop/display/layers/rxgui</code> (camada '
             + 'de interface) ou <code>aop/display/layers/graphics</code> (camada de gráficos), e a casca '
             + 'a abre nessa camada. Quem busca a página é o navegador, direto na porta do componente. '
-            + 'Hoje as teclas não chegam a uma página de outra origem na camada de interface.',
+            + 'Na camada de interface, a página recebe as teclas pela ponte da casca, que ela inclui '
+            + '(<code>/js/interface-bridge.js</code>).',
     },
     {
         id: 'layers-api',

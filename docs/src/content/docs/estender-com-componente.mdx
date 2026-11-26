@@ -114,6 +114,25 @@ passa sem conferência, e um erro de formato vira falha difícil de achar em out
 | Guardar um dado novo no Redis | Declare a família de chaves em `infra/redis/schema.json`, com o componente como dono, e grave por uma função do Redis, que confere o formato. Cada chave tem um dono só | [Modelo de dados Redis](../modelo-redis/#o-esquema-na-escrita) |
 | Atender uma API da norma | Hoje a borda entrega todas as rotas ao `tv3ws`: uma API nova entra nele, com a rota declarada em `infra/edgegateway/routes.json`. Quem confere as credenciais é a borda, e não o serviço | [Borda e credenciais](../borda-credenciais/) |
 
+## Mostrar uma tela
+
+O componente mostra uma tela na camada de interface publicando a URL dela, absoluta, em
+`aop/display/layers/rxgui`. A página é servida pelo próprio componente, numa origem diferente da casca,
+e precisa incluir a ponte da casca para receber as teclas:
+
+```html
+<script src="http://localhost:8080/js/interface-bridge.js"></script>
+```
+
+| Tecla | Na tela do componente |
+|---|---|
+| Setas, Enter e as demais | `keydown` no elemento em foco, com a `key` do teclado |
+| Esc | `keydown` com `key` `BrowserBack`. Sem `preventDefault`, a casca volta à tela que estava antes da do componente |
+| Menu | `keydown` com `key` `ContextMenu` |
+| Home | Não chega: é a função fixa de início da casca |
+
+O evento é sintético (`isTrusted` falso). A porta da casca é a `AOP_PUBLIC_PORT`, 8080 por padrão.
+
 ## Desenvolver sem reconstruir a imagem
 
 Enquanto desenvolve, rode o componente direto no computador e deixe só o broker e o Redis em

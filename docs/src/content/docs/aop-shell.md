@@ -87,6 +87,17 @@ casca define como eles se revezam na tela:
   bootstrap volta em modo de informação.
 - **Home** é a função fixa de início: encerra a aplicação mesmo quando ela cancela o Back. PageUp
   e PageDown, a troca de canal, só vão para o log.
+
+### Teclas na camada de interface
+
+Sem aplicação de emissora, Esc e Menu vão para a tela da camada de interface como `BrowserBack` e
+`ContextMenu`, e as demais teclas também, menos Home, PageUp e PageDown. A tela da própria casca
+recebe a tecla no documento dela; a tela de um componente, de outra origem, pela ponte
+`/js/interface-bridge.js`, que ela inclui ([Estender o testbed com um
+componente](../estender-com-componente/#mostrar-uma-tela)). O `BrowserBack` que a tela não cancela
+volta à casca: na tela de um componente, a casca mostra a tela que estava antes dela; numa tela da
+casca, nada muda. Com a camada de interface vazia, Esc abre a aplicação bootstrap em modo de
+informação.
 - **De outra máquina:** `*.apps.localhost` só resolve na máquina de quem abre a página. Para abrir a
   TV de outra máquina, use `APPS_DOMAIN` ([Instalação](../instalacao/#variáveis-do-env)).
 
