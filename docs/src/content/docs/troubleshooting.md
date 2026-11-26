@@ -207,11 +207,11 @@ O cliente local associado dispensa o bind-token só no contexto do serviço que 
 
 | Sintoma | Causa | O que fazer |
 |---|---|---|
-| Some antes do fim do pareamento | Passaram os 120 s da trava | Se o cliente já leu o código, o pareamento continua valendo: a tentativa não expira. Se não leu, repita o `/tv3/authorize` |
+| Some antes do fim do pareamento | Passaram os 120 s da trava, e a tentativa acabou com ela: o `/tv3/token` recebe 102 | Repita o `/tv3/authorize`, com o mesmo `clientid` |
 | Fica na tela depois do `/tv3/token` | O `/tv3/token` não concluiu o pareamento (102, com o desafio errado), ou o tv3ws reiniciou no meio, ou o pop-up é de outro cliente | A trava fecha em 120 s. No fim do pareamento, o log do tv3ws mostra `Closing QRCode popup` ou `Closing PIN popup` |
 
-O desafio errado não encerra a tentativa: o mesmo desafio pode ser respondido de novo. As tentativas
-pendentes ficam só na memória do tv3ws, e `docker compose restart tv3ws` as descarta.
+Dentro dos 120 s, o desafio errado não encerra a tentativa: o mesmo desafio pode ser respondido de
+novo. A tentativa pendente fica só na memória do tv3ws, e `docker compose restart tv3ws` a descarta.
 
 ### A 44643 recusa o certificado, ou o dispositivo remoto não abre o `wss://`
 
