@@ -49,7 +49,7 @@
 # Optional variables:
 #   DEVHOST_MODO     auto | node | docker            (default auto)
 #   DEVHOST_IMAGEM   node image of the docker mode   (default node:23-alpine,
-#                    the same base as infra/dockerfiles/*.Dockerfile)
+#                    the same base as aop-shell/Dockerfile and tv3ws/Dockerfile)
 #   DEVHOST_TIMEOUT  seconds for the module to answer (default 300; includes
 #                    npm ci in docker mode)
 #   JWT_SECRET, JWT_ISSUER, SERVER_URL: shell > root .env > compose default.
@@ -162,9 +162,8 @@ compose() { COMPOSE_FILE=docker-compose.yml AUTH_ENFORCE=${DEVHOST_AUTH_ENFORCE:
 compose_env() { docker compose --profile mqtt --profile linux "$@"; }
 
 # Basic infrastructure and the one-shots it needs (the preflight comes as a
-# dependency of the edgegateway; userfiles-seed creates ./user-files for the
-# module on the host).
-INFRA="redis mqtt-broker edgegateway userfiles-seed"
+# dependency of the edgegateway).
+INFRA="redis mqtt-broker edgegateway"
 # The transport layer: the broadcaster side and the Common Core that acquires
 # it and serves the applications.
 TRANSPORTE="aop-cc bcast-sim"
@@ -302,9 +301,6 @@ copiar_modulo() {
 # The same copy, inside the container of the docker mode (alpine sh).
 COPIA_SH='mkdir -p /app && cd /src && for f in * .[!.]* ..?*; do [ -e "$f" ] || continue; case "$f" in node_modules|.env|.git|public) ;; *) cp -R "$f" /app/ ;; esac; done; if [ -d /src/public ]; then ln -s /src/public /app/public; fi'
 
-# user-files directory as seen by the module on the host.
-dir_userfiles() { if [ "$MODO" = node ]; then printf '%s' "$ROOT/user-files"; else printf '/user-files'; fi; }
-
 # host_start <module> VAR=value...: the new module becomes the current one.
 host_start() {
   local mod=$1 kv src; shift
@@ -337,7 +333,7 @@ host_start() {
       if [ -n "${!kv:-}" ]; then envs+=(-e "$kv"); fi
     done
     if ! docker run -d --init --name "$HOST_CTR" --network host \
-           -v "$ROOT/$src:/src:ro" -v "$ROOT/user-files:/user-files" \
+           -v "$ROOT/$src:/src:ro" \
            -v tv30-devhost-npm:/root/.npm \
            "${envs[@]}" "$IMAGEM" \
            sh -c "$COPIA_SH; cd /app && npm ci --include=dev --no-audit --no-fund && exec npm run dev" \
@@ -645,10 +641,9 @@ cenario_1() {
   parar tv3ws || return
   subir windows $INFRA aop-shell $TRANSPORTE || return
   porta_livre 44654 || { falha "porta 44654 ja ocupada no host"; return; }
-  local ud; ud=$(dir_userfiles)
   host_start tv3ws MQTT_HOST=127.0.0.1 REDIS_HOST=127.0.0.1 REDIS_PORT=6379 \
     HTTP_PORT=44654 HTTPS_PORT=44655 JWT_SECRET="$JWT_SECRET" JWT_ISSUER="$JWT_ISSUER" \
-    USER_THUMBS="$ud/thumbs" OBJECT_PROXY_URL=http://127.0.0.1:8081/ APPS_DOMAIN=apps.localhost \
+    OBJECT_PROXY_URL=http://127.0.0.1:8081/ APPS_DOMAIN=apps.localhost \
     SERVER_URL="$SERVER_URL_CFG" WS_PORT_MIN=45000 WS_PORT_MAX=45199 \
     LISTEN_ATTEMPTS=10 MAX_REGISTRATIONS=32 PING_INTERVAL_MS=15000 LOG_LEVEL=INFO || return
   esperar_modulo "tv3ws no host respondendo em 44654/health" \
@@ -671,7 +666,7 @@ cenario_2() {
   subir linux $INFRA tv3ws $TRANSPORTE || return
   porta_livre 8080 || { falha "porta 8080 ja ocupada no host"; return; }
   host_start aop-shell PORT=8080 MQTT_HOST=127.0.0.1 MQTT_WS_PORT="$(porta_ws_mqtt)" \
-    USER_DATA_PATH="$(dir_userfiles)" REDIS_HOST=127.0.0.1 REDIS_PORT=6379 || return
+    REDIS_HOST=127.0.0.1 REDIS_PORT=6379 || return
   esperar_modulo "aop-shell no host servindo 8080" \
     http://127.0.0.1:8080/appcat 'HTTP_STATUS=200' || { host_stop; return; }
   checar_redis_mqtt
@@ -696,24 +691,23 @@ cenario_3() {
   parar tv3ws || return
   parar aop-shell || return
   subir windows $INFRA $TRANSPORTE || return
-  local p ud
+  local p
   for p in 44654 8080; do
     porta_livre "$p" || { falha "porta $p ja ocupada no host"; return; }
   done
-  ud=$(dir_userfiles)
 
   # tv3ws: the same variables as scenario 1 (the windows edge looks for
   # 44654).
   host_start tv3ws MQTT_HOST=127.0.0.1 REDIS_HOST=127.0.0.1 REDIS_PORT=6379 \
     HTTP_PORT=44654 HTTPS_PORT=44655 JWT_SECRET="$JWT_SECRET" JWT_ISSUER="$JWT_ISSUER" \
-    USER_THUMBS="$ud/thumbs" OBJECT_PROXY_URL=http://127.0.0.1:8081/ APPS_DOMAIN=apps.localhost \
+    OBJECT_PROXY_URL=http://127.0.0.1:8081/ APPS_DOMAIN=apps.localhost \
     SERVER_URL="$SERVER_URL_CFG" WS_PORT_MIN=45000 WS_PORT_MAX=45199 \
     LISTEN_ATTEMPTS=10 MAX_REGISTRATIONS=32 PING_INTERVAL_MS=15000 LOG_LEVEL=INFO || return
   esperar_modulo "tv3ws no host respondendo em 44654/health" \
     http://127.0.0.1:44654/health '"status":"ok"' || return
 
   host_start aop-shell PORT=8080 MQTT_HOST=127.0.0.1 MQTT_WS_PORT="$(porta_ws_mqtt)" \
-    USER_DATA_PATH="$ud" REDIS_HOST=127.0.0.1 REDIS_PORT=6379 || return
+    REDIS_HOST=127.0.0.1 REDIS_PORT=6379 || return
   esperar_modulo "aop-shell no host servindo 8080" \
     http://127.0.0.1:8080/appcat 'HTTP_STATUS=200' || return
   info "no host ao mesmo tempo: $HOST_LISTA"

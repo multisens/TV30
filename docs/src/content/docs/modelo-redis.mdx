@@ -64,6 +64,7 @@ As funções se chamam com `numkeys` 0: elas montam o nome da chave pelos argume
 |---|---|---|
 | `tv30_session_user`, `tv30_session_service_id` | `<id ou vazio>` | `tv3ws` |
 | `tv30_session_service` | `<campo> <valor> ...` | `tv3ws` |
+| `tv30_avatar_write` | `<nome> <rótulo> <tipo de mídia> <corpo>` | carga do conjunto de avatares |
 | `tv30_profile_write` | `<id> <n> <serviço 1..n> <campo> <valor> ...` | casca, carga inicial |
 | `tv30_profile_last_access` | `<id> <ms>` | casca |
 | `tv30_profile_remove` | `<id>` | casca |
@@ -119,16 +120,20 @@ docker compose build redis
 docker compose up -d redis
 ```
 
-O build também carrega a biblioteca, aplica a carga inicial e exige a auditoria vazia: um esquema que
-recuse a carga inicial não vira imagem.
+O build também carrega a biblioteca, aplica o conjunto de avatares e a carga inicial e exige a
+auditoria vazia: um esquema que recuse uma das cargas não vira imagem. O conjunto de avatares é a
+paleta `AVATAR_PALETTE` de `infra/redis/emit_seed.py`, e o perfil de exemplo está em
+`infra/redis/user-data.json`.
 
 ## A partida do container
 
 1. Sobe o `redis-server`, com persistência em disco.
 2. Carrega a biblioteca de funções, **a cada partida**: vale a versão da imagem, e não a que ficou no
    volume. Sem a biblioteca, o container encerra, com o erro no log.
-3. Só no volume vazio, aplica a carga inicial: os perfis de exemplo, pelas mesmas funções.
-4. Sobe o Commander. O container fica saudável depois da biblioteca e da carga.
+3. Grava o conjunto de avatares, **a cada partida**, pela `tv30_avatar_write`: vale o conjunto da
+   imagem. Recusado, o container encerra, com o erro no log.
+4. Só no volume vazio, aplica a carga inicial: os perfis de exemplo, pelas mesmas funções.
+5. Sobe o Commander. O container fica saudável depois da biblioteca e da carga.
 
 Se o `redis-server` ou o Commander cai, o container inteiro cai, e o Docker o sobe de novo.
 

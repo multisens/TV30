@@ -45,7 +45,7 @@ problema já apareceu, comece por [Solução de problemas](../troubleshooting/).
 - **Gravar no Redis por fora das funções funciona, mas aparece na auditoria.** Nada impede a escrita
   direta; quem confere o formato são as funções do esquema
   ([Modelo de dados Redis](../modelo-redis/#o-esquema-na-escrita)).
-- **O `avatar` do perfil é o nome de um arquivo, e não o desenho**
+- **O `avatar` do perfil é o nome de uma imagem do conjunto, e não o desenho**
   ([aop-shell](../aop-shell/#perfis)).
 - **`user:{id}:consent` é a visibilidade do perfil por serviço**, e não o consentimento do Privacy
   Manager (8.8), que o testbed não implementa ([Modelo de dados Redis](../modelo-redis/)).

@@ -46,8 +46,9 @@ Valores e escolhas onde a norma deixa a decisão ao receptor ou não trata o cas
 | Remoção do perfil corrente | `aop/currentUser` fica vazio até a escolha no seletor |
 | Último acesso | Gravado a cada troca de usuário corrente, também quando outro componente publica `aop/currentUser` (C.6.14.4) |
 
-O avatar do perfil criado é um arquivo SVG em `user-files/thumbs`, e o campo `avatar` guarda o nome
-dele.
+O formulário escolhe o avatar num conjunto fixo de imagens, gravado no Redis
+([Modelo de dados Redis](../modelo-redis/)), e o campo `avatar` guarda o nome da imagem. Criar ou
+remover perfil não cria nem apaga imagem.
 
 ### Pop-ups
 

@@ -32,8 +32,8 @@ err()    { echo -e "    ${c_red}[ERRO]${c_off} $*"; }
 
 # (TV30 applications) name|context dir|dockerfile relative to ROOT
 declare -a APPS=(
-    "tv30-tv3ws|tv3ws|infra/dockerfiles/tv3ws.Dockerfile"
-    "tv30-aop-shell|aop-shell|infra/dockerfiles/aop-shell.Dockerfile"
+    "tv30-tv3ws|tv3ws|tv3ws/Dockerfile"
+    "tv30-aop-shell|aop-shell|aop-shell/Dockerfile"
     "tv30-bcast-sim|bcast-sim|bcast-sim/Dockerfile"
     "tv30-aop-cc|aop-cc|aop-cc/Dockerfile"
 )
@@ -45,23 +45,13 @@ declare -a INFRA=(
     "tv30-redis|infra|infra/redis/Dockerfile"
 )
 
-# tv30-aop-shell and tv30-tv3ws use additional contexts (user-files template and
-# shared entrypoint). The other applications use a plain build.
 if [ "$NO_BUILD" != "--no-build" ]; then
     step "Buildando ${#APPS[@]} apps + ${#INFRA[@]} infra customs..."
     for entry in "${APPS[@]}" "${INFRA[@]}"; do
         IFS='|' read -r name ctx df <<< "$entry"
         echo
         echo "  -> ${NS}/${name}:${TAG}"
-        if [ "$name" = "tv30-aop-shell" ] || [ "$name" = "tv30-tv3ws" ]; then
-            docker build -t "${NS}/${name}:${TAG}" \
-                -f "${ROOT}/${df}" \
-                --build-context tv30-data="${ROOT}/infra/user-files-template" \
-                --build-context tv30-scripts="${ROOT}/infra/dockerfiles" \
-                "${ROOT}/${ctx}"
-        else
-            docker build -t "${NS}/${name}:${TAG}" -f "${ROOT}/${df}" "${ROOT}/${ctx}"
-        fi
+        docker build -t "${NS}/${name}:${TAG}" -f "${ROOT}/${df}" "${ROOT}/${ctx}"
     done
     ok "Build concluido"
 fi

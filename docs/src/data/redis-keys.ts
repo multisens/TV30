@@ -95,6 +95,15 @@ export const redisKeys: NameTree = {
                 + 'cada nó ao dispositivo remoto que o apresenta.',
         }),
         family({
+            name: 'avatar:{name}',
+            type: 'HASH',
+            writer: 'carga do conjunto de avatares, a cada partida do Redis',
+            reader: 'casca, <code>tv3ws</code>',
+            functions: ['tv30_avatar_write'],
+            holds: 'O conjunto fixo de imagens de avatar: o rótulo do formulário de perfil, o tipo de '
+                + 'mídia e o SVG. O <code>avatar</code> de um perfil é o nome de uma delas.',
+        }),
+        family({
             name: 'users:index',
             type: 'SET',
             writer: 'casca',
@@ -110,7 +119,8 @@ export const redisKeys: NameTree = {
             reader: 'casca, <code>tv3ws</code>',
             functions: ['tv30_profile_write', 'tv30_profile_last_access', 'tv30_profile_remove'],
             holds: 'Os atributos básicos do perfil (Tabela 7) e o <code>lastAccess</code>, em ms. O '
-                + '<code>avatar</code> é o nome de um arquivo de miniatura, e não o desenho.',
+                + '<code>avatar</code> é o nome de uma imagem de <code>avatar:{name}</code>, e não o '
+                + 'desenho.',
         }),
         family({
             name: 'user:{id}:consent',

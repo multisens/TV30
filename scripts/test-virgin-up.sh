@@ -1,38 +1,27 @@
 #!/bin/bash
-# Temporary test: simulates a fresh machine (no tv3ws/.env and no
-# user-files) and brings the stack up with a single command. It brings the
-# stack down and up from scratch; at the end (trap EXIT) it restores
-# tv3ws/.env and the original content of ./user-files and recreates tv3ws
-# and aop-shell. If the restore fails, the path of the backup (mktemp) is printed.
+# Temporary test: simulates a fresh machine (no tv3ws/.env) and brings the
+# stack up with a single command. It brings the stack down and up from
+# scratch; at the end (trap EXIT) it restores tv3ws/.env and recreates tv3ws.
+# If the restore fails, the path of the backup (mktemp) is printed.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
 BAK=$(mktemp -d "${TMPDIR:-/tmp}/tv30-virgin-up.XXXXXX") || exit 1
-HAD_ENV=0; HAD_UF=0
+HAD_ENV=0
 
 restore() {
   set +e
   local ok=1
-  if [ "$HAD_UF" = 1 ]; then
-    # Restores the content, not the directory: the containers mount
-    # ./user-files by bind, and replacing the directory would leave the mount
-    # pointing to the deleted seeded one.
-    mkdir -p user-files
-    find user-files -mindepth 1 -maxdepth 1 -exec rm -rf {} + \
-      && cp -a "$BAK/user-files/." user-files/ \
-      && echo "[test] user-files original restaurado" \
-      || { ok=0; echo "[test] ERRO restaurando user-files: o original esta em $BAK/user-files"; }
-  fi
   if [ "$HAD_ENV" = 1 ]; then
     cp -p "$BAK/tv3ws.env" tv3ws/.env \
       && echo "[test] tv3ws/.env restaurado" \
       || { ok=0; echo "[test] ERRO restaurando tv3ws/.env: o original esta em $BAK/tv3ws.env"; }
   fi
   if [ "$ok" = 1 ]; then
-    if [ "$HAD_ENV$HAD_UF" != 00 ] && [ "$(docker inspect -f '{{.State.Running}}' tv3ws 2>/dev/null)" = true ]; then
-      docker compose up -d --force-recreate --no-deps tv3ws aop-shell >/dev/null 2>&1 \
-        && echo "[test] tv3ws e aop-shell recriados com os dados originais" \
-        || echo "[test] ATENCAO: recrie tv3ws e aop-shell (docker compose up -d --force-recreate tv3ws aop-shell)"
+    if [ "$HAD_ENV" = 1 ] && [ "$(docker inspect -f '{{.State.Running}}' tv3ws 2>/dev/null)" = true ]; then
+      docker compose up -d --force-recreate --no-deps tv3ws >/dev/null 2>&1 \
+        && echo "[test] tv3ws recriado com o .env original" \
+        || echo "[test] ATENCAO: recrie o tv3ws (docker compose up -d --force-recreate tv3ws)"
     fi
     rm -rf "$BAK"
   fi
@@ -45,13 +34,6 @@ if [ -f tv3ws/.env ]; then
   cp -p tv3ws/.env "$BAK/tv3ws.env" && rm -f tv3ws/.env || exit 1
   HAD_ENV=1; echo "[test] tv3ws/.env afastado (copia em $BAK)"
 fi
-if [ -d user-files ]; then
-  cp -a user-files "$BAK/user-files" || exit 1
-  HAD_UF=1
-  find user-files -mindepth 1 -maxdepth 1 -exec rm -rf {} + || exit 1
-  rmdir user-files || exit 1
-  echo "[test] user-files afastado (copia em $BAK)"
-fi
 
 docker compose down --remove-orphans >/dev/null 2>&1
 echo "[test] stack derrubado; subindo do zero..."
@@ -60,11 +42,7 @@ docker compose up -d 2>&1 | tail -5
 sleep 12
 echo "== preflight =="
 docker logs tv30-preflight 2>&1 | tail -8
-echo "== userfiles-seed =="
-docker logs tv30-userfiles-seed 2>&1
 echo "== tv3ws boot =="
 docker logs tv3ws 2>&1 | head -6
 echo "== containers =="
 docker ps -a --format '{{.Names}}\t{{.Status}}' | sort
-echo "== user-files semeado? =="
-ls user-files/

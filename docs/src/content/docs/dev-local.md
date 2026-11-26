@@ -44,13 +44,13 @@ P="--profile mqtt --profile linux"
 
 ```bash
 docker compose $P stop tv3ws
-EDGE_VARIANT=windows docker compose $P up -d redis mqtt-broker edgegateway userfiles-seed aop-shell aop-cc bcast-sim
+EDGE_VARIANT=windows docker compose $P up -d redis mqtt-broker edgegateway aop-shell aop-cc bcast-sim
 cd tv3ws && npm ci
 MQTT_HOST=127.0.0.1 REDIS_HOST=127.0.0.1 REDIS_PORT=6379 \
 HTTP_PORT=44654 HTTPS_PORT=44655 \
 OBJECT_PROXY_URL=http://127.0.0.1:8081/ APPS_DOMAIN=apps.localhost \
 JWT_SECRET=tv30-dev-secret-nao-usar-em-producao JWT_ISSUER=GenericIssuer \
-USER_THUMBS="$PWD/../user-files/thumbs" TV30_TLS_DIR=../.tv30/tls \
+TV30_TLS_DIR=../.tv30/tls \
 SERVER_URL=localhost WS_PORT_MIN=45000 WS_PORT_MAX=45199 \
 LISTEN_ATTEMPTS=10 MAX_REGISTRATIONS=32 PING_INTERVAL_MS=15000 LOG_LEVEL=INFO \
 npm run dev
@@ -66,11 +66,11 @@ npm run dev
 
 ```bash
 docker compose $P stop aop-shell
-EDGE_VARIANT=linux docker compose $P up -d redis mqtt-broker edgegateway userfiles-seed tv3ws aop-cc bcast-sim
+EDGE_VARIANT=linux docker compose $P up -d redis mqtt-broker edgegateway tv3ws aop-cc bcast-sim
 WS=$(docker compose $P port mqtt-broker 9001 | sed 's/.*://')
 cd aop-shell && npm ci
 PORT=8080 MQTT_HOST=127.0.0.1 MQTT_WS_PORT="$WS" REDIS_HOST=127.0.0.1 REDIS_PORT=6379 \
-USER_DATA_PATH="$PWD/../user-files" npm run dev
+npm run dev
 ```
 
 - `MQTT_WS_PORT` é a porta em que o Docker publicou a 9001 do broker: a casca repassa a ela o
@@ -86,7 +86,7 @@ Só a infraestrutura, o `aop-cc` e o `bcast-sim` em containers, com a borda em `
 
 ```bash
 docker compose $P stop tv3ws aop-shell
-EDGE_VARIANT=windows docker compose $P up -d redis mqtt-broker edgegateway userfiles-seed aop-cc bcast-sim
+EDGE_VARIANT=windows docker compose $P up -d redis mqtt-broker edgegateway aop-cc bcast-sim
 ```
 
 Depois, um terminal para cada módulo: o tv3ws e a casca, como acima.
@@ -111,8 +111,8 @@ módulo está no ar.
 
 | Módulo | Obrigatórias | Também no host |
 |---|---|---|
-| tv3ws | `MQTT_HOST`, `REDIS_HOST`, `JWT_SECRET`, `JWT_ISSUER`, `USER_THUMBS`, `HTTP_PORT`, `HTTPS_PORT`, `WS_PORT_MIN`, `WS_PORT_MAX`, `LISTEN_ATTEMPTS`, `MAX_REGISTRATIONS`, `PING_INTERVAL_MS`, `OBJECT_PROXY_URL`, `APPS_DOMAIN` | `SERVER_URL`, sem a qual os endereços de dispositivo remoto saem com `undefined`. `WS_PORT_MIN` e `WS_PORT_MAX` na faixa 45000–45199, que não colide com as outras portas |
-| aop-shell | `MQTT_HOST`, `USER_DATA_PATH`, `REDIS_HOST` | `PORT` (8080) e `MQTT_WS_PORT`. `MQTT_HOST` é só o nome ou IP do broker, sem porta |
+| tv3ws | `MQTT_HOST`, `REDIS_HOST`, `JWT_SECRET`, `JWT_ISSUER`, `HTTP_PORT`, `HTTPS_PORT`, `WS_PORT_MIN`, `WS_PORT_MAX`, `LISTEN_ATTEMPTS`, `MAX_REGISTRATIONS`, `PING_INTERVAL_MS`, `OBJECT_PROXY_URL`, `APPS_DOMAIN` | `SERVER_URL`, sem a qual os endereços de dispositivo remoto saem com `undefined`. `WS_PORT_MIN` e `WS_PORT_MAX` na faixa 45000–45199, que não colide com as outras portas |
+| aop-shell | `MQTT_HOST`, `REDIS_HOST` | `PORT` (8080) e `MQTT_WS_PORT`. `MQTT_HOST` é só o nome ou IP do broker, sem porta |
 
 Os dois módulos também leem um `.env` na própria pasta. A variável definida no shell vence.
 

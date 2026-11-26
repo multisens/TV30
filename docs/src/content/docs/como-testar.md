@@ -210,8 +210,8 @@ bash scripts/test-broker-smoke.sh
 bash scripts/test-virgin-up.sh
 ```
 
-- **Confere:** a stack sobe com um só comando numa máquina sem `tv3ws/.env` e sem `user-files/`.
+- **Confere:** a stack sobe com um só comando numa máquina sem `tv3ws/.env`.
   Mostra os logs da subida.
 - **Mexe:** **derruba a stack e a sobe do zero.** No fim, também com erro, devolve o `tv3ws/.env` e
-  o conteúdo de `user-files/`, e recria o tv3ws e a casca.
+  recria o tv3ws.
 - **Passa:** a saída tem de ser lida.

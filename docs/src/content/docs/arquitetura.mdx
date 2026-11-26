@@ -36,7 +36,6 @@ Sobem sete containers contínuos e quatro tarefas únicas. O `.env` da raiz prec
 | `mqtt-broker` | 1883; WebSocket na 9001, em porta escolhida pelo Docker (`MQTT_WS_PUBLISH` fixa) | o broker, com o validador de esquema |
 | `redis` | 6379, só em `127.0.0.1`; inspeção na 18081, em porta escolhida pelo Docker | o armazenamento |
 | `tv30-preflight` | — | confere DNS e portas e para a subida se a 44642 estiver ocupada |
-| `tv30-userfiles-seed` | — | copia para `./user-files` os arquivos de exemplo que faltam |
 | `tv30-tls-init` | — | gera o certificado do receptor em `.tv30/tls`, na primeira subida |
 | `tv30-sysctl-init` | — | ajusta o sysctl da rede (Linux) |
 
@@ -52,8 +51,8 @@ Se um processo de dentro da borda ou do Redis cai, o container inteiro cai, e o 
 | Serviço | Espera |
 |---|---|
 | `edgegateway` | `tv30-preflight` e `tv30-tls-init` terminarem sem erro; `redis` saudável |
-| `tv3ws` | `redis` saudável; `mqtt-broker` iniciado; `tv30-userfiles-seed` e `tv30-tls-init` terminarem sem erro |
-| `aop-shell` | `mqtt-broker`, `redis` e `tv30-userfiles-seed` iniciados |
+| `tv3ws` | `redis` saudável; `mqtt-broker` iniciado; `tv30-tls-init` terminar sem erro |
+| `aop-shell` | `mqtt-broker` e `redis` iniciados |
 | `bcast-sim` | nada |
 | `aop-cc` | `redis` saudável; `mqtt-broker` e `bcast-sim` iniciados |
 

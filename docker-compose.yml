@@ -34,18 +34,6 @@ services:
     command: sh /preflight.sh
     restart: "no"
 
-  # Seeds ./user-files from the template: on every up, copies the missing
-  # files, without overwriting anything.
-  userfiles-seed:
-    image: alpine:3
-    container_name: tv30-userfiles-seed
-    volumes:
-      - ./user-files:/user-files
-      - ./infra/user-files-template:/template:ro
-      - ./scripts/seed-user-files.sh:/seed.sh:ro
-    command: sh /seed.sh
-    restart: "no"
-
   # Self-signed X.509 certificate of the receiver, generated on the first
   # startup in .tv30/tls (infra/edgegateway/tls-init.sh, in the edge image).
   tls-init:
@@ -75,10 +63,6 @@ services:
     image: ${DOCKERHUB_NS:-tv30}/tv30-tv3ws:${IMAGE_TAG:-dev}
     build:
       context: ./tv3ws
-      dockerfile: ../infra/dockerfiles/tv3ws.Dockerfile
-      additional_contexts:
-        tv30-data:    ./infra/user-files-template
-        tv30-scripts: ./infra/dockerfiles
     container_name: tv3ws
     networks: [ginga_net]
     ports:
@@ -113,7 +97,6 @@ services:
       # 25608, C.6.4.7.
       OBJECT_PROXY_URL: http://aop-cc:8081/
       APPS_DOMAIN: ${APPS_DOMAIN:-apps.localhost}
-      USER_THUMBS:    /user-files/thumbs
       # Development default; set it in the root .env or the shell. `environment`
       # prevails over env_file, so a JWT_SECRET in tv3ws/.env has no effect.
       JWT_SECRET: ${JWT_SECRET:-tv30-dev-secret-nao-usar-em-producao}
@@ -131,7 +114,6 @@ services:
       - path: ./.env
         required: false
     volumes:
-      - ./user-files:/user-files
       - ./.tv30/tls:/tls:ro
     depends_on:
       # redis is healthy only after the initial load (key seed:done).
@@ -139,8 +121,6 @@ services:
         condition: service_healthy
       mqtt-broker:
         condition: service_started
-      userfiles-seed:
-        condition: service_completed_successfully
       tls-init:
         condition: service_completed_successfully
     restart: unless-stopped
@@ -150,10 +130,6 @@ services:
     image: ${DOCKERHUB_NS:-tv30}/tv30-aop-shell:${IMAGE_TAG:-dev}
     build:
       context: ./aop-shell
-      dockerfile: ../infra/dockerfiles/aop-shell.Dockerfile
-      additional_contexts:
-        tv30-data:    ./infra/user-files-template
-        tv30-scripts: ./infra/dockerfiles
     container_name: aop-shell
     networks: [ginga_net]
     ports:
@@ -173,14 +149,10 @@ services:
       MQTT_HOST: mqtt-broker
       # Internal port of mqtt-broker on ginga_net, the target of /mqtt.
       MQTT_WS_PORT: "9001"
-      USER_DATA_PATH: /user-files
       REDIS_HOST: redis
-    volumes:
-      - ./user-files:/user-files
     depends_on:
       - mqtt-broker
       - redis
-      - userfiles-seed
     restart: unless-stopped
 
   # Broadcaster side simulator: live streams of the declared services. The

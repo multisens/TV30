@@ -132,7 +132,7 @@ Cada achado é `[chave, família, motivo]`, e o esperado é a lista vazia.
 | Motivo | Causa | O que fazer |
 |---|---|---|
 | booleano como `"False"`, ou hash só com `lastAccess` | Escrita direta, pelo `redis-cli` ou pelo Redis Commander, por fora das funções | Grave pela função ([Gravar à mão](../modelo-redis/#gravar-à-mão)) ou apague a chave |
-| `{id} da chave: deve ser UUID ...` ou `campo avatar: SVG em linha nao serve` | Um volume gravado por uma versão antiga | `docker compose down -v`, que apaga os perfis criados e os retidos do broker |
+| `{id} of the key: must be a UUID ...`, `field avatar: inline SVG is not accepted` ou `field avatar: ... names no image of the avatar set` | Um volume gravado por uma versão antiga; no último caso, um perfil criado antes do conjunto de avatares, que as telas mostram com o ícone genérico | `docker compose down -v`, que apaga os perfis criados e os retidos do broker |
 | `chave sem familia no esquema` | Uma chave com prefixo do esquema que não é de nenhuma família | Se ninguém a usa, apague |
 
 ### `O limite de 5 perfis foi atingido`
