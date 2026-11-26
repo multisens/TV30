@@ -151,9 +151,8 @@ esac
 
 LOGDIR=$(mktemp -d "${TMPDIR:-/tmp}/tv30-devhost-logs.XXXXXX")
 
-# Every compose call enables both profiles: tv3ws, aop-shell, aop-cc,
-# bcast-sim and sysctl-init have the "linux" profile and mqtt-broker
-# "mqtt". The edge of the test starts in warn mode (DEVHOST_AUTH_ENFORCE
+# Every compose call enables both profiles: tv3ws, aop-shell, aop-cc and
+# bcast-sim have the "linux" profile and mqtt-broker "mqtt". The edge of the test starts in warn mode (DEVHOST_AUTH_ENFORCE
 # changes it): in enforce, the test token (a sub not in clients:authorized)
 # would get 107 before reaching the module on the host. The restore
 # (compose_env) goes back to the mode of the .env.

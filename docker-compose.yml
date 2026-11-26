@@ -46,18 +46,6 @@ services:
       - ./.tv30/tls:/tls
     restart: "no"
 
-  # Sets net.bridge.bridge-nf-call-iptables=0. With a read-only sysctl (e.g.
-  # Docker Desktop), it fails silently and exits 0.
-  sysctl-init:
-    profiles: ["linux"]
-    image: alpine:3
-    container_name: tv30-sysctl-init
-    privileged: true
-    network_mode: host
-    command: >
-      sh -c "sysctl -w net.bridge.bridge-nf-call-iptables=0 2>/dev/null || echo 'sysctl skipped (read-only or unsupported kernel)'"
-    restart: "no"
-
   tv3ws:
     profiles: ["linux"]
     image: ${DOCKERHUB_NS:-tv30}/tv30-tv3ws:${IMAGE_TAG:-dev}

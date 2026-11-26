@@ -63,8 +63,20 @@ carrega e a carga inicial é aplicada. `docker logs redis` mostra em que ponto e
 | No log | O que fazer |
 |---|---|
 | `[redis] ERROR: the tv30 function library did NOT load` | A imagem foi montada fora do repositório, com o esquema ou as funções quebrados. `docker compose build redis` |
-| `[redis] ERROR: the initial load was refused by the schema` | Um perfil da carga inicial está fora do esquema, e o log diz qual campo. Corrija o template e reconstrua a imagem |
-| `[redis] load already applied (seed:done present) — kept` | Normal: a carga só roda num volume novo. Mudança no template só entra com `docker compose down -v`, que apaga os perfis criados e os retidos do broker |
+| `[redis] ERROR: the avatar set was refused by the schema` | O conjunto de avatares de `infra/redis/emit_seed.py` está fora do esquema, e o log diz qual campo. Corrija e reconstrua a imagem: `docker compose build redis` |
+| `[redis] ERROR: the initial load was refused by the schema` | Um perfil da carga inicial está fora do esquema, e o log diz qual campo. Corrija `infra/redis/user-data.json` e reconstrua a imagem |
+| `[redis] load already applied (seed:done present) — kept` | Normal: a carga só roda num volume novo. Mudança em `infra/redis/user-data.json` só entra com `docker compose down -v`, que apaga os perfis criados e os retidos do broker |
+
+### MQTT ou Redis intermitentes entre os containers (Linux)
+
+O testbed não altera o kernel do host. Num Linux em que o tráfego entre containers da mesma bridge
+passa pelo firewall do host (`net.bridge.bridge-nf-call-iptables=1`, com o módulo `br_netfilter`), uma
+regra que descarte o encaminhamento, como a política `FORWARD` em `DROP` do `ufw`, corta a conexão dos
+serviços ao broker e ao Redis.
+
+| Sintoma | O que fazer |
+|---|---|
+| Os logs do `tv3ws`, da casca ou do `aop-cc` mostram queda de conexão com `mqtt-broker` ou `redis`, e os dois estão de pé | Libere no firewall do host o encaminhamento na bridge do Docker. Para confirmar a causa, `sudo sysctl -w net.bridge.bridge-nf-call-iptables=0` desliga a passagem pelo firewall até o próximo boot, para todos os containers e bridges do host, inclusive as de outras ferramentas |
 
 ### Mac com Apple Silicon
 
