@@ -18,8 +18,9 @@ implementadas está no mapa de [Escopo, limites e decisões](../escopo/#o-escopo
 ## Como recebe as chamadas
 
 A comporta, na porta 8081 (`OBJECT_PROXY_PUBLIC_PORT`), é a única porta do `aop-cc` fora do
-container. Ela não tem API da norma, e a borda não passa por ela. Só `GET` e `HEAD`; outro método
-recebe 405. O corpo de um erro diz o motivo, em texto.
+container. Ela não tem API da norma, e a borda não passa por ela. As famílias de serviço e de
+aplicação atendem `GET` e `HEAD`, e a de aplicação também `OPTIONS`; outro método recebe 405. A de
+banda larga repassa qualquer método. O corpo de um erro diz o motivo, em texto.
 
 **Família de serviço**, `/svc/<serviceId>/<caminho>`, em qualquer host que não seja uma origem de
 aplicação:
@@ -42,8 +43,10 @@ oferece o arquivo, a comporta o serve do cache, se ele estiver lá.
 
 **Família de banda larga**, qualquer caminho em `bb-<h>.<APPS_DOMAIN>:8081`: repassado ao esquema e
 ao host do `bbandEntryPointUrl` do mesmo `appContextId`, na BALD do serviço sintonizado, com o
-caminho e a consulta do pedido, e respondido com o status e os cabeçalhos do servidor. Sem essa
-entrada, 404.
+método, o caminho, a consulta, o corpo e os cabeçalhos do pedido, menos os de conexão e o
+`Accept-Encoding`. A resposta leva o status e os cabeçalhos do servidor; um redirecionamento vai ao
+navegador, sem ser seguido. O `HEAD` é buscado como `GET`, para o `Content-Length` contar a ponte.
+Sem essa entrada, 404.
 
 **Ponte**, `/.tv30/bridge.js`, nas famílias de aplicação e de banda larga. Todo documento HTML que
 elas servem com 200 leva a ponte antes de `</head>`; sem `</head>`, antes de `<body`; sem os dois, no
@@ -52,7 +55,9 @@ fim. Quando o corpo muda, o `ETag` do servidor de banda larga é retirado.
 As respostas de radiodifusão levam o `Content-Type` da S-TSID (ou da parte), `Last-Modified` do
 descritor de emissão, `Expires` pelo `maxExpiresDelta` e `Access-Control-Allow-Origin: *`. Um
 `If-Modified-Since` igual ou posterior ao `Last-Modified` recebe 304. Falha do `bcast-sim` num objeto
-declarado: 502, no log.
+declarado: 502, no log. Um `OPTIONS` na família de aplicação é a pré-verificação CORS: 204, com
+`Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods: GET, HEAD` e
+`Access-Control-Allow-Headers` igual ao `Access-Control-Request-Headers` do pedido.
 
 O cache tem rotas próprias, numa porta que só o próprio container alcança: `GET /app/<appContextId>`
 diz se a aplicação está completa, e `GET /app/<appContextId>/<caminho>` devolve o arquivo.
