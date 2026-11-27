@@ -148,7 +148,8 @@ sem saber o IP. Sem o anúncio, o aparelho ainda chega ao receptor pelo IP:
 
 O anunciante roda **no computador, fora do Docker**, nos três sistemas: de dentro de um container, o
 anúncio só sai em Linux nativo. Ele anuncia o IP da interface da rota padrão e acompanha a troca de
-rede.
+rede. O anúncio sai nos grupos IPv4 (`239.255.255.250`) e IPv6 (`ff02::c`) da interface, com o mesmo
+`LOCATION`, no IPv4; sem IPv6 na interface, só no IPv4, com um aviso no log.
 
 | Comando | O que faz |
 |---|---|
