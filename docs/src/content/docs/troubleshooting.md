@@ -251,6 +251,21 @@ anuncia.
 | O canal inteiro some do catálogo | Nenhum serviço do canal tem `mainAvOverTheAir` | Ponha `mainAvOverTheAir: true` num serviço do canal |
 | No Docker Desktop, uma mudança na pasta de emissão não muda o que o `bcast-sim` serve | O vigia de arquivos deixa de ver as mudanças do bind mount depois de algumas ([bcast-sim#1](https://github.com/multisens/bcast-sim/issues/1)) | `docker restart bcast-sim` |
 
+## Testes
+
+### `test-auth.sh` falha em massa com `{"error":103,...}` logo depois de outra rodada
+
+A última seção da suíte termina com um pareamento sem `/tv3/token`, e o pop-up dele segura a trava de
+120 s da camada gráfica. Uma rodada que começa dentro desse prazo recebe 103 ("another authorization
+or pairing pop-up is on screen") em todo pedido de autorização, e os casos seguintes falham em
+cadeia.
+
+Espere 2 minutos entre as rodadas, ou descarte a trava, que fica só na memória do tv3ws:
+
+```bash
+docker compose restart tv3ws
+```
+
 ## Defeitos conhecidos
 
 Defeitos a corrigir, com o contorno até lá.
