@@ -129,6 +129,12 @@ As rotas estão declaradas num lugar só, `infra/edgegateway/routes.json`. Cada 
 | `api` | a linha da Tabela C.2, que entra na descrição das APIs (C.6.7.8, C.6.7.9) |
 | `versions` | as versões servidas; sem o campo, 2.0 |
 | `no_service`, `not_in_catalog` | as etapas 6 e 7 da decisão |
+| `backend` | o serviço que responde pela rota, pelo nome em `backends`; sem o campo, o `default_backend` (`tv3ws`) |
+
+Os destinos ficam em `backends`, cada um com o endereço por superfície e por variante (`linux` e
+`windows`, as mesmas do `tv3ws`). Um destino só precisa da superfície pela qual alguma rota dele chega
+ao serviço: a rota só do cliente local não passa da borda na externa, onde recebe 106. O serviço recebe
+a requisição no caminho interno, com os cabeçalhos internos acima, e não confere credencial.
 
 As configurações do KrakenD, a documentação das rotas e a tabela do plugin são geradas dela no build
 da imagem, que também roda os testes e para se algum falhar. Depois de mudar o arquivo, reconstrua a

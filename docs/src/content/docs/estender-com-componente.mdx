@@ -112,7 +112,34 @@ passa sem conferência, e um erro de formato vira falha difícil de achar em out
 | Publicar num tópico novo | Declare o esquema do tópico em `infra/mqtt-broker/plugin/config/schemas.json` e reconstrua o broker. Mensagem fora do esquema é recusada e não chega a quem assina | [Mensageria (MQTT)](../mensageria/#acrescentar-ou-mudar-um-esquema) |
 | Assinar um tópico que já existe | Consulte o tópico e o formato da mensagem | [Mensageria (MQTT)](../mensageria/) |
 | Guardar um dado novo no Redis | Declare a família de chaves em `infra/redis/schema.json`, com o componente como dono, e grave por uma função do Redis, que confere o formato. Cada chave tem um dono só | [Modelo de dados Redis](../modelo-redis/#o-esquema-na-escrita) |
-| Atender uma API da norma | Hoje a borda entrega todas as rotas ao `tv3ws`: uma API nova entra nele, com a rota declarada em `infra/edgegateway/routes.json`. Quem confere as credenciais é a borda, e não o serviço | [Borda e credenciais](../borda-credenciais/) |
+| Atender uma API da norma | Declare o componente como destino em `backends` de `infra/edgegateway/routes.json` e a rota com `"backend"` apontando para ele; reconstrua a borda. Quem confere as credenciais é a borda, e não o componente, que recebe a classe e a identidade do cliente em cabeçalhos | [Borda e credenciais](../borda-credenciais/#acrescentar-ou-mudar-uma-rota) |
+
+Por exemplo, um componente `meu-componente` na porta 8090 que atende uma rota do cliente local:
+
+```json
+"backends": {
+  "tv3ws": { "...": "..." },
+  "meu-componente": {
+    "internal": {
+      "linux": "http://meu-componente:8090",
+      "windows": "http://meu-componente:8090"
+    }
+  }
+},
+"routes": [
+  {
+    "path": "/tv3/minha-api",
+    "method": "GET",
+    "auth": "token",
+    "classes": ["standAlone"],
+    "headers": ["Accept-Version"],
+    "backend": "meu-componente"
+  }
+]
+```
+
+Uma rota que o cliente não local também usa precisa do endereço na superfície `external`, que pode
+ser o mesmo: a borda fala com o componente por HTTP na rede interna.
 
 ## Mostrar uma tela
 
