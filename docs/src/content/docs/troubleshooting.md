@@ -226,7 +226,7 @@ O certificado do receptor é autoassinado e vale só para `localhost` e `127.0.0
 ### A superfície externa fora da 44643
 
 O `/manifest` anuncia a porta de `EDGE_HTTPS_PORT`, que é 44643 por padrão. Com outra porta fixa em
-`EDGE_EXT_PUBLISH`, defina o mesmo número em `EDGE_HTTPS_PORT` e recrie a borda e o tv3ws. Só o
+`EDGE_EXT_PUBLISH`, defina o mesmo número em `EDGE_HTTPS_PORT` e recrie a borda. Só o
 número, sem porta de host, põe a externa numa porta escolhida pelo Docker, que o `/manifest` não
 anuncia.
 

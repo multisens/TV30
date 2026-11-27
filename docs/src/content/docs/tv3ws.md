@@ -19,8 +19,6 @@ exige, está na documentação que a borda gera (`docker port edgegateway 8085`)
   quem o confere nas demais chamadas é a borda.
 - **WebSockets por fora da borda.** Os dos dispositivos remotos ficam na faixa 45000 a 45199, publicada
   no host, e o cliente os abre no endereço que a API devolve.
-- **`/manifest`.** Responde à descoberta SSDP com as duas URLs base, montadas com o host pelo qual o
-  cliente chegou.
 
 ## O que troca com o resto do testbed
 

@@ -22,8 +22,9 @@ borda é o que permite isso sem que o cliente perceba:
 - **As rotas declaradas num lugar só.** Cada rota diz o que exige e quais versões serve, e é dessa
   declaração que a borda se configura ([Acrescentar ou mudar uma rota](#acrescentar-ou-mudar-uma-rota)).
 
-Hoje toda rota vai ao `tv3ws` ou é respondida pela própria borda: encaminhar uma rota a outro serviço
-ainda não é possível.
+Cada rota vai ao serviço que ela declara, o `tv3ws` por padrão, ou é respondida pela própria borda: o
+registro, a listagem e a remoção de bind-context (C.6.8), a descrição das APIs (C.6.7.8, C.6.7.9) e o
+`/manifest` da descoberta (C.3.4).
 
 ## As duas superfícies
 
@@ -95,7 +96,7 @@ A rota que a borda não responde sozinha é repassada ao serviço que a implemen
   | Cabeçalho | Leva |
   |---|---|
   | `X-TV30-API-Version` | a versão decidida na etapa 9; o serviço responde nela |
-  | `X-TV30-Host` | o `Host` original, para o `/manifest` |
+  | `X-TV30-Host` | o `Host` original |
   | `X-TV30-Client-Class` | a classe do cliente |
   | `X-TV30-Client-Id` | o `clientid`, para as classes que se autorizam |
 

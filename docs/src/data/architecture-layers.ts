@@ -30,9 +30,8 @@ const blocks: Block[] = [
         height: 32,
         detailTitle: 'Anunciante SSDP',
         detail: 'A descoberta da C.3.4: anuncia na rede local, em UDP 1900, o endereço '
-            + '<code>http://&lt;IP&gt;:44642/manifest</code>, servido pelo <code>tv3ws</code> atrás '
-            + 'da borda. Roda no computador, e não em container, porque o multicast não sai do Docker '
-            + 'fora do Linux nativo. O <code>./tv30 up</code> o sobe, e o <code>./tv30 down</code> o '
+            + '<code>http://&lt;IP&gt;:44642/manifest</code>, servido pela borda. Roda no computador, '
+            + 'e não em container, porque o multicast não sai do Docker fora do Linux nativo. O <code>./tv30 up</code> o sobe, e o <code>./tv30 down</code> o '
             + 'encerra.',
     },
     {
@@ -185,8 +184,8 @@ const blocks: Block[] = [
         width: 135,
         height: 66,
         detailTitle: 'TV 3.0 WebServices (tv3ws)',
-        detail: 'As APIs do Anexo C, menos as que a borda responde. Emite o accessToken e serve o '
-            + '<code>/manifest</code>, mas não confere a credencial: isso é da borda. As portas dele '
+        detail: 'As APIs do Anexo C, menos as que a borda responde. Emite o accessToken, mas não '
+            + 'confere a credencial: isso é da borda. As portas dele '
             + '(44652 e 44653) só existem dentro da rede do Docker; os WebSockets dos dispositivos '
             + 'remotos ficam na faixa 45000 a 45199.',
     },
