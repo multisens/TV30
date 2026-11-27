@@ -13,15 +13,20 @@ restore() {
   set +e
   local ok=1
   if [ "$HAD_ENV" = 1 ]; then
-    cp -p "$BAK/tv3ws.env" tv3ws/.env \
-      && echo "[test] tv3ws/.env restaurado" \
-      || { ok=0; echo "[test] ERRO restaurando tv3ws/.env: o original esta em $BAK/tv3ws.env"; }
+    if cp -p "$BAK/tv3ws.env" tv3ws/.env; then
+      echo "[test] tv3ws/.env restaurado"
+    else
+      ok=0
+      echo "[test] ERRO restaurando tv3ws/.env: o original esta em $BAK/tv3ws.env"
+    fi
   fi
   if [ "$ok" = 1 ]; then
     if [ "$HAD_ENV" = 1 ] && [ "$(docker inspect -f '{{.State.Running}}' tv3ws 2>/dev/null)" = true ]; then
-      docker compose up -d --force-recreate --no-deps tv3ws >/dev/null 2>&1 \
-        && echo "[test] tv3ws recriado com o .env original" \
-        || echo "[test] ATENCAO: recrie o tv3ws (docker compose up -d --force-recreate tv3ws)"
+      if docker compose up -d --force-recreate --no-deps tv3ws >/dev/null 2>&1; then
+        echo "[test] tv3ws recriado com o .env original"
+      else
+        echo "[test] ATENCAO: recrie o tv3ws (docker compose up -d --force-recreate tv3ws)"
+      fi
     fi
     rm -rf "$BAK"
   fi
@@ -31,8 +36,10 @@ trap restore EXIT
 trap 'exit 130' INT TERM
 
 if [ -f tv3ws/.env ]; then
-  cp -p tv3ws/.env "$BAK/tv3ws.env" && rm -f tv3ws/.env || exit 1
-  HAD_ENV=1; echo "[test] tv3ws/.env afastado (copia em $BAK)"
+  cp -p tv3ws/.env "$BAK/tv3ws.env" || exit 1
+  rm -f tv3ws/.env || exit 1
+  HAD_ENV=1
+  echo "[test] tv3ws/.env afastado (copia em $BAK)"
 fi
 
 docker compose down --remove-orphans >/dev/null 2>&1

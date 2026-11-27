@@ -48,8 +48,13 @@ env_value() {
       case "$line" in "$key="*) val=${line#"$key="} ;; esac
     done <"$f"
   done
-  val=${val#\"}; val=${val%\"}; val=${val#\'}; val=${val%\'}
-  if [ -n "${!key+x}" ]; then val=${!key}; fi
+  val=${val#\"}
+  val=${val%\"}
+  val=${val#\'}
+  val=${val%\'}
+  if [ -n "${!key+x}" ]; then
+    val=${!key}
+  fi
   printf '%s' "$val"
 }
 
@@ -58,11 +63,13 @@ running() { [ -r "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
 host_target() {
   local os arch
   case "$(uname -s)" in
-    Linux) os=linux ;; Darwin) os=darwin ;;
+    Linux) os=linux ;;
+    Darwin) os=darwin ;;
     *) die "sistema $(uname -s) sem suporte neste script (no Windows: tv30.ps1)" ;;
   esac
   case "$(uname -m)" in
-    x86_64|amd64) arch=amd64 ;; arm64|aarch64) arch=arm64 ;;
+    x86_64|amd64) arch=amd64 ;;
+    arm64|aarch64) arch=arm64 ;;
     *) die "arquitetura $(uname -m) sem suporte" ;;
   esac
   echo "$os $arch"
@@ -93,14 +100,21 @@ build() {
 }
 
 ssdp_stop() {
-  running || { rm -f "$PIDF" "$STOPF"; return 0; }
+  if ! running; then
+    rm -f "$PIDF" "$STOPF"
+    return 0
+  fi
   local pid i
   pid=$(cat "$PIDF")
   # The announcer sends ssdp:byebye and exits (SSDP_STOP_FILE).
   : >"$STOPF"
-  for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.5
+  done
   if kill -0 "$pid" 2>/dev/null; then
-    kill -TERM "$pid" 2>/dev/null; sleep 1
+    kill -TERM "$pid" 2>/dev/null
+    sleep 1
     kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null
   fi
   rm -f "$PIDF" "$STOPF"
@@ -109,11 +123,15 @@ ssdp_stop() {
 
 ssdp_start() {
   case "$(env_value SSDP_ENABLED | tr '[:upper:]' '[:lower:]')" in
-    false|0) info "SSDP_ENABLED=false: anunciante nao sobe"; return 0 ;;
+    false|0)
+      info "SSDP_ENABLED=false: anunciante nao sobe"
+      return 0
+      ;;
   esac
   build || return 1
   ssdp_stop
-  mkdir -p "$STATE"; rm -f "$STOPF"
+  mkdir -p "$STATE"
+  rm -f "$STOPF"
   local k v envs=()
   for k in $SSDP_KEYS; do
     v=$(env_value "$k")
@@ -151,8 +169,12 @@ case "$cmd" in
     docker compose down "$@" ;;
   status)
     docker compose ps
-    if running; then info "anunciante SSDP: de pe (pid $(cat "$PIDF")); ultima linha: $(grep '^\[ssdp\]' "$LOG" | tail -1)"
-    else info "anunciante SSDP: parado"; fi ;;
+    if running; then
+      info "anunciante SSDP: de pe (pid $(cat "$PIDF")); ultima linha: $(grep '^\[ssdp\]' "$LOG" | tail -1)"
+    else
+      info "anunciante SSDP: parado"
+    fi
+    ;;
   logs)
     [ -r "$LOG" ] || die "sem log do anunciante ainda (.tv30/ssdp.log)"
     tail -f "$LOG" ;;

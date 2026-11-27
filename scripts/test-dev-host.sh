@@ -26,7 +26,7 @@
 # down (docker compose down). The edge always runs on the bridge; the SSDP
 # announcement (./tv30 up) is not part of this test.
 #
-# "Host" = a process on the host network. Two ways (DEVHOST_MODO):
+# "Host" = a process on the host network. Two ways (DEVHOST_MODE):
 #   node    node/npm of the PATH, on a temporary copy of the module (without
 #           node_modules/.env; public/ goes in as a link)
 #   docker  docker run --network host <node image> with the module mounted
@@ -41,21 +41,21 @@
 # script checks that 44654, 8080 and 8090 are free before starting the
 # process.
 #
-# Usage: ./scripts/test-dev-host.sh [--cenario N[,N...]] [--build] [-h]
-#   --cenario  1, 2, 3 and/or 4 (default: all, in order)
+# Usage: ./scripts/test-dev-host.sh [--scenario N[,N...]] [--build] [-h]
+#   --scenario 1, 2, 3 and/or 4 (default: all, in order)
 #   --build    passes --build to docker compose up (e.g. an edge with a new
 #              plugin)
 #
 # Optional variables:
-#   DEVHOST_MODO     auto | node | docker            (default auto)
-#   DEVHOST_IMAGEM   node image of the docker mode   (default node:23-alpine,
+#   DEVHOST_MODE     auto | node | docker            (default auto)
+#   DEVHOST_IMAGE    node image of the docker mode   (default node:23-alpine,
 #                    the same base as aop-shell/Dockerfile and tv3ws/Dockerfile)
 #   DEVHOST_TIMEOUT  seconds for the module to answer (default 300; includes
 #                    npm ci in docker mode)
 #   JWT_SECRET, JWT_ISSUER, SERVER_URL: shell > root .env > compose default.
 #                    JWT_SECRET applies to the edge and to the tv3ws on the
 #                    host. The MQTT over WebSocket port of the aop-shell on the
-#                    host comes from Docker (porta_ws_mqtt).
+#                    host comes from Docker (mqtt_ws_port).
 #   npm proxy and registry (HTTP_PROXY, HTTPS_PROXY, NO_PROXY,
 #   NPM_CONFIG_REGISTRY, NPM_CONFIG_STRICT_SSL) are passed to the container.
 #
@@ -72,23 +72,49 @@ fi
 cd "$(dirname "$0")/.." || exit 2
 ROOT=$(pwd)
 
-uso() { sed -n '2,/^set -u/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'; }
+usage() {
+  sed -n '2,/^set -u/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'
+}
 
-CENARIOS="1 2 3 4"
+SCENARIOS="1 2 3 4"
 BUILD=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --cenario)   [ $# -ge 2 ] || { echo "--cenario precisa de um valor"; exit 2; }
-                 CENARIOS=$2; shift 2 ;;
-    --cenario=*) CENARIOS=${1#*=}; shift ;;
-    --build)     BUILD="--build"; shift ;;
-    -h|--help)   uso; exit 0 ;;
-    *)           echo "opcao desconhecida: $1 (veja --help)"; exit 2 ;;
+    --scenario)
+      if [ $# -lt 2 ]; then
+        echo "--scenario precisa de um valor"
+        exit 2
+      fi
+      SCENARIOS=$2
+      shift 2
+      ;;
+    --scenario=*)
+      SCENARIOS=${1#*=}
+      shift
+      ;;
+    --build)
+      BUILD="--build"
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "opcao desconhecida: $1 (veja --help)"
+      exit 2
+      ;;
   esac
 done
-CENARIOS=${CENARIOS//,/ }
-for n in $CENARIOS; do
-  case "$n" in 1|2|3|4) ;; *) echo "cenario invalido: $n (use 1, 2, 3 ou 4)"; exit 2 ;; esac
+SCENARIOS=${SCENARIOS//,/ }
+for n in $SCENARIOS; do
+  case "$n" in
+    1|2|3|4) ;;
+    *)
+      echo "cenario invalido: $n (use 1, 2, 3 ou 4)"
+      exit 2
+      ;;
+  esac
 done
 
 case "$(uname -s)" in
@@ -96,13 +122,22 @@ case "$(uname -s)" in
     echo "Windows nativo nao e coberto por este teste: rode no WSL2 ou em Linux."
     echo "(com o Docker no WSL, host.docker.internal aponta para a VM do WSL, nao"
     echo " para o Windows — ver docs/dev-local.md)"
-    exit 2 ;;
+    exit 2
+    ;;
 esac
 
-precisa() { command -v "$1" >/dev/null 2>&1 || { echo "falta '$1' no PATH"; exit 2; }; }
-precisa docker
-precisa curl
-docker compose version >/dev/null 2>&1 || { echo "falta o Docker Compose v2 (docker compose)"; exit 2; }
+require_cmd() {
+  if ! command -v "$1" >/dev/null 2>&1; then
+    echo "falta '$1' no PATH"
+    exit 2
+  fi
+}
+require_cmd docker
+require_cmd curl
+if ! docker compose version >/dev/null 2>&1; then
+  echo "falta o Docker Compose v2 (docker compose)"
+  exit 2
+fi
 
 # ------------------------------------------------------------------ config ---
 
@@ -122,107 +157,159 @@ cfg() {
 
 # Exported, so that the compose (edge and tv3ws in a container) and the
 # tv3ws on the host read the same value.
-JWT_SECRET=$(cfg JWT_SECRET tv30-dev-secret-nao-usar-em-producao); export JWT_SECRET
-JWT_ISSUER=$(cfg JWT_ISSUER GenericIssuer); export JWT_ISSUER
+JWT_SECRET=$(cfg JWT_SECRET tv30-dev-secret-nao-usar-em-producao)
+export JWT_SECRET
+JWT_ISSUER=$(cfg JWT_ISSUER GenericIssuer)
+export JWT_ISSUER
 # Host port where Docker published the 9001 of mqtt-broker; empty if the
 # broker is not up.
-porta_ws_mqtt() { docker port mqtt-broker 9001/tcp 2>/dev/null | head -1 | sed 's/.*://'; }
+mqtt_ws_port() {
+  docker port mqtt-broker 9001/tcp 2>/dev/null | head -1 | sed 's/.*://'
+}
 SERVER_URL_CFG=$(cfg SERVER_URL localhost)
 
 TIMEOUT=${DEVHOST_TIMEOUT:-300}
-IMAGEM=${DEVHOST_IMAGEM:-node:23-alpine}
-MODO=${DEVHOST_MODO:-auto}
-if [ "$MODO" = auto ]; then
+IMAGE=${DEVHOST_IMAGE:-node:23-alpine}
+MODE=${DEVHOST_MODE:-auto}
+if [ "$MODE" = auto ]; then
   # A Windows node.exe/npm visible in the WSL PATH (/mnt/...) would run on the
   # Windows network, not the Docker one: in that case the docker mode is used.
   n=$(command -v node 2>/dev/null || true)
   m=$(command -v npm 2>/dev/null || true)
   if [ -n "$n" ] && [ -n "$m" ] && [ "${n#/mnt/}" = "$n" ] && [ "${m#/mnt/}" = "$m" ]; then
-    MODO=node
+    MODE=node
   else
-    MODO=docker
+    MODE=docker
   fi
 fi
-case "$MODO" in
-  node)   precisa node; precisa npm; precisa pgrep ;;
+case "$MODE" in
+  node)
+    require_cmd node
+    require_cmd npm
+    require_cmd pgrep
+    ;;
   docker) ;;
-  *)      echo "DEVHOST_MODO invalido: $MODO (auto, node ou docker)"; exit 2 ;;
+  *)
+    echo "DEVHOST_MODE invalido: $MODE (auto, node ou docker)"
+    exit 2
+    ;;
 esac
 
 LOGDIR=$(mktemp -d "${TMPDIR:-/tmp}/tv30-devhost-logs.XXXXXX")
 
 # Every compose call enables both profiles: tv3ws, aop-shell, aop-cc and
-# bcast-sim have the "linux" profile and mqtt-broker "mqtt". The edge of the test starts in warn mode (DEVHOST_AUTH_ENFORCE
-# changes it): in enforce, the test token (a sub not in clients:authorized)
-# would get 107 before reaching the module on the host. The restore
-# (compose_env) goes back to the mode of the .env.
-compose() { COMPOSE_FILE=docker-compose.yml AUTH_ENFORCE=${DEVHOST_AUTH_ENFORCE:-warn} docker compose --profile mqtt --profile linux "$@"; }
+# bcast-sim have the "linux" profile and mqtt-broker "mqtt". The edge of
+# the test starts in warn mode (DEVHOST_AUTH_ENFORCE changes it): in enforce,
+# the test token (a sub not in clients:authorized) would get 107 before
+# reaching the module on the host. The restore (compose_env) goes back to the
+# mode of the .env.
+compose() {
+  COMPOSE_FILE=docker-compose.yml AUTH_ENFORCE=${DEVHOST_AUTH_ENFORCE:-warn} \
+    docker compose --profile mqtt --profile linux "$@"
+}
 # Restore: the configuration of the .env (COMPOSE_FILE included).
-compose_env() { docker compose --profile mqtt --profile linux "$@"; }
+compose_env() {
+  docker compose --profile mqtt --profile linux "$@"
+}
 
 # Basic infrastructure.
 INFRA="redis mqtt-broker edgegateway"
 # The transport layer: the broadcaster side and the Common Core that acquires
 # it and serves the applications.
-TRANSPORTE="aop-cc bcast-sim"
+TRANSPORT="aop-cc bcast-sim"
 
 # Leftovers of an interrupted run: the tv30-devhost-<module> container (host
 # network) would hold the port of the module, and the scenarios would fail
 # with "port in use". The name belongs to this script only; removed before
 # starting.
-RESTOS=$(docker ps -aq --filter name='^tv30-devhost-' 2>/dev/null | tr '\n' ' ')
-if [ -n "${RESTOS// /}" ]; then
+LEFTOVERS=$(docker ps -aq --filter name='^tv30-devhost-' 2>/dev/null | tr '\n' ' ')
+if [ -n "${LEFTOVERS// /}" ]; then
   echo "removendo restos de uma execucao interrompida: $(docker ps -a --filter name='^tv30-devhost-' --format '{{.Names}}' | tr '\n' ' ')"
-  docker rm -f $RESTOS >/dev/null 2>&1
+  docker rm -f $LEFTOVERS >/dev/null 2>&1
 fi
 
 # Services of the stack running before the test (they define the restore).
-ANTES=$(docker ps --filter label=com.docker.compose.project=tv30 \
+BEFORE=$(docker ps --filter label=com.docker.compose.project=tv30 \
           --format '{{.Label "com.docker.compose.service"}}' 2>/dev/null | sort -u | tr '\n' ' ')
 
 # ------------------------------------------------------------------ report ---
 
-CEN="-"
+SCN="-"
 PASS=0
 FAIL=0
-RESUMO=()
-ok()     { PASS=$((PASS + 1)); RESUMO+=("PASS  [cenario $CEN] $1"); echo "  PASS  $1"; }
-falha()  { FAIL=$((FAIL + 1)); RESUMO+=("FAIL  [cenario $CEN] $1"); echo "  FAIL  $1"; }
-info()   { echo "  info  $1"; }
-titulo() { echo; echo "=================================================================="; echo "$1"; echo "=================================================================="; }
+SUMMARY=()
+ok() {
+  PASS=$((PASS + 1))
+  SUMMARY+=("PASS  [cenario $SCN] $1")
+  echo "  PASS  $1"
+}
+fail() {
+  FAIL=$((FAIL + 1))
+  SUMMARY+=("FAIL  [cenario $SCN] $1")
+  echo "  FAIL  $1"
+}
+info() {
+  echo "  info  $1"
+}
+title() {
+  echo
+  echo "=================================================================="
+  echo "$1"
+  echo "=================================================================="
+}
 
 # Response body plus a final HTTP_STATUS=<code> line (patterns may match
 # either).
-resposta() { curl -s -m 5 -w '\nHTTP_STATUS=%{http_code}' "$@" 2>/dev/null; }
-recorte()  { printf '%s' "$1" | tr '\n' ' ' | cut -c1-200; }
-
-# checar_http <description> <url> <pattern> <attempts> [curl args...]
-checar_http() {
-  local desc=$1 url=$2 pad=$3 n=$4 i=0 r=""; shift 4
-  while [ "$i" -lt "$n" ]; do
-    r=$(resposta "$@" "$url")
-    if printf '%s' "$r" | grep -q -e "$pad"; then ok "$desc"; return 0; fi
-    i=$((i + 1)); sleep 2
-  done
-  falha "$desc — resposta: $(recorte "$r")"; return 1
+response() {
+  curl -s -m 5 -w '\nHTTP_STATUS=%{http_code}' "$@" 2>/dev/null
+}
+excerpt() {
+  printf '%s' "$1" | tr '\n' ' ' | cut -c1-200
 }
 
-# checar_http_nao <description> <url> <pattern> <attempts> [curl args...]:
+# check_http <description> <url> <pattern> <attempts> [curl args...]
+check_http() {
+  local desc=$1 url=$2 pattern=$3 n=$4 i=0 r=""
+  shift 4
+  while [ "$i" -lt "$n" ]; do
+    r=$(response "$@" "$url")
+    if printf '%s' "$r" | grep -q -e "$pattern"; then
+      ok "$desc"
+      return 0
+    fi
+    i=$((i + 1))
+    sleep 2
+  done
+  fail "$desc — resposta: $(excerpt "$r")"
+  return 1
+}
+
+# check_http_gone <description> <url> <pattern> <attempts> [curl args...]:
 # passes when the pattern STOPS appearing (proof that the response came from
 # the host process).
-checar_http_nao() {
-  local desc=$1 url=$2 pad=$3 n=$4 i=0 r=""; shift 4
+check_http_gone() {
+  local desc=$1 url=$2 pattern=$3 n=$4 i=0 r=""
+  shift 4
   while [ "$i" -lt "$n" ]; do
-    r=$(resposta "$@" "$url")
-    if ! printf '%s' "$r" | grep -q -e "$pad"; then ok "$desc"; return 0; fi
-    i=$((i + 1)); sleep 2
+    r=$(response "$@" "$url")
+    if ! printf '%s' "$r" | grep -q -e "$pattern"; then
+      ok "$desc"
+      return 0
+    fi
+    i=$((i + 1))
+    sleep 2
   done
-  falha "$desc — ainda responde: $(recorte "$r")"; return 1
+  fail "$desc — ainda responde: $(excerpt "$r")"
+  return 1
 }
 
-porta_livre() { ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+port_free() {
+  ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
 
-container_rodando() { [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = true ]; }
+container_running() {
+  [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = true ]
+}
 
 # State and log tail of a container, when a check that depends on it fails
 # (the container may be recreated later and take its log along).
@@ -231,151 +318,215 @@ diag_container() {
   docker logs --tail 15 "$1" 2>&1 | sed 's/^/    | /'
 }
 
-# subir <EDGE_VARIANT> <services...> (extra variables: a VAR=value prefix on
-# the call)
-subir() {
-  local variante=$1; shift
-  echo "  ...   docker compose up -d $* (EDGE_VARIANT=$variante)"
-  if ! EDGE_VARIANT=$variante compose up -d $BUILD "$@" >>"$LOGDIR/compose.log" 2>&1; then
-    falha "docker compose up -d $* (ver $LOGDIR/compose.log)"
+# bring_up <EDGE_VARIANT> <services...> (extra variables: a VAR=value
+# prefix on the call)
+bring_up() {
+  local variant=$1
+  shift
+  echo "  ...   docker compose up -d $* (EDGE_VARIANT=$variant)"
+  if ! EDGE_VARIANT=$variant compose up -d $BUILD "$@" >>"$LOGDIR/compose.log" 2>&1; then
+    fail "docker compose up -d $* (ver $LOGDIR/compose.log)"
     tail -n 15 "$LOGDIR/compose.log" | sed 's/^/    | /'
     return 1
   fi
 }
 
-# parar <service> [reason]: the module on the host cannot coexist with the
-# container (same port and same fixed MQTT clientId: tv3ws-client,
+# stop_service <service> [reason]: the module on the host cannot coexist
+# with the container (same port and same fixed MQTT clientId: tv3ws-client,
 # aop-core); the reason changes only the message (e.g. the edge in
 # scenario 4).
-parar() {
+stop_service() {
   compose stop "$1" >>"$LOGDIR/compose.log" 2>&1 || true
-  if container_rodando "$1"; then falha "container $1 continua rodando"; return 1; fi
+  if container_running "$1"; then
+    fail "container $1 continua rodando"
+    return 1
+  fi
   ok "container $1 parado (${2:-o modulo roda so no host})"
 }
 
 # ------------------------------------------------------------ host process ---
 
-# HOST_* describe the CURRENT module, the one host_vivo, host_logs, host_node
+# HOST_* describe the CURRENT module, the one host_alive, host_logs, host_node
 # and host_stop act on. More than one module may be on the host at the same
-# time (scenario 3): the REG_* registry keeps the state of each, host_usar
-# makes another one current and host_stop_todos stops all of them.
-HOST_MOD=""; HOST_PID=""; HOST_DIR=""; HOST_CTR=""; HOST_LOG=""
+# time (scenario 3): the REG_* registry keeps the state of each, host_use
+# makes another one current and host_stop_all stops all of them.
+HOST_MOD=""
+HOST_PID=""
+HOST_DIR=""
+HOST_CTR=""
+HOST_LOG=""
 declare -A REG_PID=() REG_DIR=() REG_CTR=() REG_LOG=()
 # Modules up on the host, in the order they started.
-HOST_LISTA=""
+HOST_LIST=""
 
 # Folder of the module, relative to the root (the component of scenario 4 is
 # the example of the template; the other modules have a folder of their own
 # name).
-pasta_modulo() { case "$1" in componente) printf 'templates/componente' ;; *) printf '%s' "$1" ;; esac; }
+module_dir() {
+  case "$1" in
+    componente) printf 'templates/componente' ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
 
 # Saves the state of the current module in the registry.
-host_registrar() {
-  REG_PID[$HOST_MOD]=$HOST_PID; REG_DIR[$HOST_MOD]=$HOST_DIR
-  REG_CTR[$HOST_MOD]=$HOST_CTR; REG_LOG[$HOST_MOD]=$HOST_LOG
-  case " $HOST_LISTA " in *" $HOST_MOD "*) ;; *) HOST_LISTA="${HOST_LISTA:+$HOST_LISTA }$HOST_MOD" ;; esac
+host_register() {
+  REG_PID[$HOST_MOD]=$HOST_PID
+  REG_DIR[$HOST_MOD]=$HOST_DIR
+  REG_CTR[$HOST_MOD]=$HOST_CTR
+  REG_LOG[$HOST_MOD]=$HOST_LOG
+  case " $HOST_LIST " in
+    *" $HOST_MOD "*) ;;
+    *) HOST_LIST="${HOST_LIST:+$HOST_LIST }$HOST_MOD" ;;
+  esac
 }
 
-# host_usar <module>: makes current a module that is on the host.
-host_usar() {
-  case " $HOST_LISTA " in *" $1 "*) ;; *) falha "$1 nao esta rodando no host"; return 1 ;; esac
-  HOST_MOD=$1; HOST_PID=${REG_PID[$1]}; HOST_DIR=${REG_DIR[$1]}
-  HOST_CTR=${REG_CTR[$1]}; HOST_LOG=${REG_LOG[$1]}
+# host_use <module>: makes current a module that is on the host.
+host_use() {
+  case " $HOST_LIST " in
+    *" $1 "*) ;;
+    *)
+      fail "$1 nao esta rodando no host"
+      return 1
+      ;;
+  esac
+  HOST_MOD=$1
+  HOST_PID=${REG_PID[$1]}
+  HOST_DIR=${REG_DIR[$1]}
+  HOST_CTR=${REG_CTR[$1]}
+  HOST_LOG=${REG_LOG[$1]}
 }
 
-# copiar_modulo <source> <target>
-copiar_modulo() {
-  local f nome
+# copy_module <source> <target>
+copy_module() {
+  local f name
   for f in "$1"/* "$1"/.[!.]* "$1"/..?*; do
     [ -e "$f" ] || continue
-    nome=${f##*/}
-    case "$nome" in node_modules|.env|.git|public) continue ;; esac
+    name=${f##*/}
+    case "$name" in
+      node_modules|.env|.git|public) continue ;;
+    esac
     cp -R "$f" "$2/"
   done
-  if [ -d "$1/public" ]; then ln -s "$1/public" "$2/public"; fi
+  if [ -d "$1/public" ]; then
+    ln -s "$1/public" "$2/public"
+  fi
   return 0
 }
 
 # The same copy, inside the container of the docker mode (alpine sh).
-COPIA_SH='mkdir -p /app && cd /src && for f in * .[!.]* ..?*; do [ -e "$f" ] || continue; case "$f" in node_modules|.env|.git|public) ;; *) cp -R "$f" /app/ ;; esac; done; if [ -d /src/public ]; then ln -s /src/public /app/public; fi'
+COPY_SH='mkdir -p /app && cd /src && for f in * .[!.]* ..?*; do [ -e "$f" ] || continue; case "$f" in node_modules|.env|.git|public) ;; *) cp -R "$f" /app/ ;; esac; done; if [ -d /src/public ]; then ln -s /src/public /app/public; fi'
 
 # host_start <module> VAR=value...: the new module becomes the current one.
 host_start() {
-  local mod=$1 kv src; shift
-  src=$(pasta_modulo "$mod")
-  case " $HOST_LISTA " in *" $mod "*) falha "$mod ja esta rodando no host"; return 1 ;; esac
-  HOST_MOD=$mod; HOST_PID=""; HOST_DIR=""; HOST_CTR=""
-  HOST_LOG="$LOGDIR/cenario$CEN-$mod.log"
-  echo "  ...   $mod ($src) no host (modo $MODO): $(printf '%s ' "$@" | sed -E 's/(JWT_SECRET=)[^ ]*/\1***/')npm run dev"
-  if [ "$MODO" = node ]; then
+  local mod=$1 kv src
+  shift
+  src=$(module_dir "$mod")
+  case " $HOST_LIST " in
+    *" $mod "*)
+      fail "$mod ja esta rodando no host"
+      return 1
+      ;;
+  esac
+  HOST_MOD=$mod
+  HOST_PID=""
+  HOST_DIR=""
+  HOST_CTR=""
+  HOST_LOG="$LOGDIR/cenario$SCN-$mod.log"
+  echo "  ...   $mod ($src) no host (modo $MODE): $(printf '%s ' "$@" | sed -E 's/(JWT_SECRET=)[^ ]*/\1***/')npm run dev"
+  if [ "$MODE" = node ]; then
     HOST_DIR=$(mktemp -d "${TMPDIR:-/tmp}/tv30-devhost-$mod.XXXXXX")
-    # Registered already here: host_stop_todos removes the copy if npm ci fails.
-    host_registrar
-    copiar_modulo "$ROOT/$src" "$HOST_DIR"
+    # Registered already here: host_stop_all removes the copy if npm ci fails.
+    host_register
+    copy_module "$ROOT/$src" "$HOST_DIR"
     echo "  ...   npm ci em $HOST_DIR"
     if ! ( cd "$HOST_DIR" && npm ci --include=dev --no-audit --no-fund ) >"$HOST_LOG" 2>&1; then
-      falha "npm ci ($mod) — ver $HOST_LOG"; tail -n 20 "$HOST_LOG" | sed 's/^/    | /'
+      fail "npm ci ($mod) — ver $HOST_LOG"
+      tail -n 20 "$HOST_LOG" | sed 's/^/    | /'
       return 1
     fi
     ( cd "$HOST_DIR" && exec env "$@" npm run dev ) >>"$HOST_LOG" 2>&1 &
     HOST_PID=$!
-    host_registrar
+    host_register
   else
     HOST_CTR="tv30-devhost-$mod"
-    host_registrar
+    host_register
     docker rm -f "$HOST_CTR" >/dev/null 2>&1
     local envs=()
-    for kv in "$@"; do envs+=(-e "$kv"); done
+    for kv in "$@"; do
+      envs+=(-e "$kv")
+    done
     for kv in HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy \
               NPM_CONFIG_REGISTRY NPM_CONFIG_STRICT_SSL npm_config_registry npm_config_strict_ssl; do
-      if [ -n "${!kv:-}" ]; then envs+=(-e "$kv"); fi
+      if [ -n "${!kv:-}" ]; then
+        envs+=(-e "$kv")
+      fi
     done
     if ! docker run -d --init --name "$HOST_CTR" --network host \
            -v "$ROOT/$src:/src:ro" \
            -v tv30-devhost-npm:/root/.npm \
-           "${envs[@]}" "$IMAGEM" \
-           sh -c "$COPIA_SH; cd /app && npm ci --include=dev --no-audit --no-fund && exec npm run dev" \
+           "${envs[@]}" "$IMAGE" \
+           sh -c "$COPY_SH; cd /app && npm ci --include=dev --no-audit --no-fund && exec npm run dev" \
            >>"$LOGDIR/compose.log" 2>&1; then
-      falha "docker run do $mod (imagem $IMAGEM) — ver $LOGDIR/compose.log"
+      fail "docker run do $mod (imagem $IMAGE) — ver $LOGDIR/compose.log"
       return 1
     fi
   fi
 }
 
-host_vivo() {
-  if [ "$MODO" = node ]; then [ -n "$HOST_PID" ] && kill -0 "$HOST_PID" 2>/dev/null
-  else container_rodando "$HOST_CTR"; fi
+host_alive() {
+  if [ "$MODE" = node ]; then
+    [ -n "$HOST_PID" ] && kill -0 "$HOST_PID" 2>/dev/null
+  else
+    container_running "$HOST_CTR"
+  fi
 }
 
 host_logs() {
-  if [ "$MODO" = node ]; then cat "$HOST_LOG" 2>/dev/null
-  else docker logs "$HOST_CTR" 2>&1; fi
+  if [ "$MODE" = node ]; then
+    cat "$HOST_LOG" 2>/dev/null
+  else
+    docker logs "$HOST_CTR" 2>&1
+  fi
 }
 
 # Runs node -e <js> in the SAME network and file environment as the module
 # on the host.
 # host_node <js> VAR=value...
 host_node() {
-  local js=$1 kv; shift
-  if [ "$MODO" = node ]; then
+  local js=$1 kv
+  shift
+  if [ "$MODE" = node ]; then
     ( cd "$HOST_DIR" && env "$@" node -e "$js" )
   else
     local e=()
-    for kv in "$@"; do e+=(-e "$kv"); done
+    for kv in "$@"; do
+      e+=(-e "$kv")
+    done
     docker exec ${e[@]+"${e[@]}"} -w /app "$HOST_CTR" node -e "$js"
   fi
 }
 
-arvore() { local p=$1 c; echo "$p"; for c in $(pgrep -P "$p" 2>/dev/null); do arvore "$c"; done; }
+# The process and its descendants.
+process_tree() {
+  local p=$1 c
+  echo "$p"
+  for c in $(pgrep -P "$p" 2>/dev/null); do
+    process_tree "$c"
+  done
+}
 
 host_stop() {
   [ -n "$HOST_MOD" ] || return 0
-  if [ "$MODO" = node ]; then
+  if [ "$MODE" = node ]; then
     if [ -n "$HOST_PID" ]; then
       local pids i=0
-      pids=$(arvore "$HOST_PID")
+      pids=$(process_tree "$HOST_PID")
       kill -TERM $pids 2>/dev/null
-      while [ "$i" -lt 20 ] && kill -0 $pids 2>/dev/null; do sleep 0.5; i=$((i + 1)); done
+      while [ "$i" -lt 20 ] && kill -0 $pids 2>/dev/null; do
+        sleep 0.5
+        i=$((i + 1))
+      done
       kill -KILL $pids 2>/dev/null
       wait "$HOST_PID" 2>/dev/null
     fi
@@ -387,18 +538,27 @@ host_stop() {
   fi
   echo "  ...   $HOST_MOD do host encerrado (log: $HOST_LOG)"
   # Leaves the registry.
-  local m resto=""
-  for m in $HOST_LISTA; do [ "$m" = "$HOST_MOD" ] || resto="${resto:+$resto }$m"; done
-  HOST_LISTA=$resto
+  local m rest=""
+  for m in $HOST_LIST; do
+    [ "$m" = "$HOST_MOD" ] || rest="${rest:+$rest }$m"
+  done
+  HOST_LIST=$rest
   unset "REG_PID[$HOST_MOD]" "REG_DIR[$HOST_MOD]" "REG_CTR[$HOST_MOD]" "REG_LOG[$HOST_MOD]"
-  HOST_MOD=""; HOST_PID=""; HOST_DIR=""; HOST_CTR=""
+  HOST_MOD=""
+  HOST_PID=""
+  HOST_DIR=""
+  HOST_CTR=""
 }
 
 # Stops every module on the host, from the last one started to the first.
-host_stop_todos() {
-  local m lista=""
-  for m in $HOST_LISTA; do lista="$m${lista:+ $lista}"; done
-  for m in $lista; do host_usar "$m" && host_stop; done
+host_stop_all() {
+  local m reversed=""
+  for m in $HOST_LIST; do
+    reversed="$m${reversed:+ $reversed}"
+  done
+  for m in $reversed; do
+    host_use "$m" && host_stop
+  done
   # A current module outside the registry (there should be none); no-op if
   # empty.
   host_stop
@@ -406,30 +566,40 @@ host_stop_todos() {
 
 # Waits for the module on the host to answer; fails early if the process
 # dies.
-# esperar_modulo <description> <url> <pattern>
-esperar_modulo() {
-  local desc=$1 url=$2 pad=$3 t0=$SECONDS r=""
+# wait_module <description> <url> <pattern>
+wait_module() {
+  local desc=$1 url=$2 pattern=$3 t0=$SECONDS r=""
   while [ $((SECONDS - t0)) -lt "$TIMEOUT" ]; do
-    r=$(resposta "$url")
-    if printf '%s' "$r" | grep -q -e "$pad"; then ok "$desc ($((SECONDS - t0))s)"; return 0; fi
-    if ! host_vivo; then
-      falha "$desc — o processo do host morreu"; host_logs | tail -n 30 | sed 's/^/    | /'
+    r=$(response "$url")
+    if printf '%s' "$r" | grep -q -e "$pattern"; then
+      ok "$desc ($((SECONDS - t0))s)"
+      return 0
+    fi
+    if ! host_alive; then
+      fail "$desc — o processo do host morreu"
+      host_logs | tail -n 30 | sed 's/^/    | /'
       return 1
     fi
     sleep 3
   done
-  falha "$desc — sem resposta em ${TIMEOUT}s"; host_logs | tail -n 30 | sed 's/^/    | /'
+  fail "$desc — sem resposta em ${TIMEOUT}s"
+  host_logs | tail -n 30 | sed 's/^/    | /'
   return 1
 }
 
-# checar_log <description> <regex>: evidence from the module itself.
-checar_log() {
+# check_log <description> <regex>: evidence from the module itself.
+check_log() {
   local i=0
   while [ "$i" -lt 10 ]; do
-    if host_logs | grep -qE -e "$2"; then ok "$1"; return 0; fi
-    i=$((i + 1)); sleep 1
+    if host_logs | grep -qE -e "$2"; then
+      ok "$1"
+      return 0
+    fi
+    i=$((i + 1))
+    sleep 1
   done
-  falha "$1 — log sem /$2/"; return 1
+  fail "$1 — log sem /$2/"
+  return 1
 }
 
 # host -> Redis: PING over a raw socket, from the environment of the module
@@ -458,19 +628,28 @@ process.stdout.write(h+"."+p+"."+c.createHmac("sha256",process.env.SEC).update(h
 
 # Both checks run in the environment of the CURRENT module; the label says
 # which one (useful when there is more than one on the host, scenario 3).
-checar_redis_host() {
+check_redis_host() {
   local r
-  if r=$(host_node "$JS_REDIS" 2>&1); then ok "host ($HOST_MOD) -> Redis 127.0.0.1:6379 (PING: $r)"
-  else falha "host ($HOST_MOD) -> Redis 127.0.0.1:6379 (PING: $(recorte "$r"))"; fi
+  if r=$(host_node "$JS_REDIS" 2>&1); then
+    ok "host ($HOST_MOD) -> Redis 127.0.0.1:6379 (PING: $r)"
+  else
+    fail "host ($HOST_MOD) -> Redis 127.0.0.1:6379 (PING: $(excerpt "$r"))"
+  fi
 }
 # Requires the mqtt library of the module (tv3ws and aop-shell have it; the
 # component does not).
-checar_mqtt_host() {
+check_mqtt_host() {
   local r
-  if r=$(host_node "$JS_MQTT" 2>&1); then ok "host ($HOST_MOD) -> MQTT 127.0.0.1:1883 ($r)"
-  else falha "host ($HOST_MOD) -> MQTT 127.0.0.1:1883 ($(recorte "$r"))"; fi
+  if r=$(host_node "$JS_MQTT" 2>&1); then
+    ok "host ($HOST_MOD) -> MQTT 127.0.0.1:1883 ($r)"
+  else
+    fail "host ($HOST_MOD) -> MQTT 127.0.0.1:1883 ($(excerpt "$r"))"
+  fi
 }
-checar_redis_mqtt() { checar_redis_host; checar_mqtt_host; }
+check_redis_mqtt() {
+  check_redis_host
+  check_mqtt_host
+}
 
 # GET /tv3/current-service through the edge, with the accessToken: the
 # response must come from the Express of tv3ws (X-Powered-By). With a service
@@ -479,8 +658,8 @@ checar_redis_mqtt() { checar_redis_host; checar_mqtt_host; }
 # edge -> tv3ws on the host, NOT the shared JWT_SECRET: in warn the edge
 # passes on even an invalid token. aop/currentService is not published to
 # force the 200: the retained value would stay in the broker after the test.
-# checar_current_service_host <token>
-checar_current_service_host() {
+# check_current_service_host <token>
+check_current_service_host() {
   local desc="borda 44642 GET /tv3/current-service (Bearer assinado com o JWT_SECRET da borda) -> tv3ws no host"
   local i=0 h="" r=""
   while [ "$i" -lt 5 ]; do
@@ -490,35 +669,39 @@ checar_current_service_host() {
     r=$(cat "$LOGDIR/current-service.body" 2>/dev/null)
     if printf '%s' "$h" | grep -qi '^X-Powered-By: Express'; then
       if printf '%s' "$r" | grep -q '"serviceContextId"'; then
-        ok "$desc: servico em uso, 200 com serviceContextId"; return 0
+        ok "$desc: servico em uso, 200 com serviceContextId"
+        return 0
       fi
       if printf '%s' "$r" | grep -q '^{"error":300,'; then
-        ok "$desc: sem servico em uso, 404 {error:300} do tv3ws (C.6.3.1)"; return 0
+        ok "$desc: sem servico em uso, 404 {error:300} do tv3ws (C.6.3.1)"
+        return 0
       fi
     fi
-    i=$((i + 1)); sleep 2
+    i=$((i + 1))
+    sleep 2
   done
-  falha "$desc — resposta: $(recorte "$r")"; return 1
+  fail "$desc — resposta: $(excerpt "$r")"
+  return 1
 }
 
 # Edge (44642) -> tv3ws on the host: /health and GET /tv3/current-service
 # with an HS256 accessToken signed in the environment of the tv3ws on the
 # host, with the same JWT_SECRET as the edge. The tv3ws on the host must be
 # the current module.
-checar_borda_tv3ws_host() {
-  checar_http "borda 44642 /health -> tv3ws no host" \
+check_edge_tv3ws_host() {
+  check_http "borda 44642 /health -> tv3ws no host" \
     http://127.0.0.1:44642/health '"status":"ok"' 15
   local tk h
   tk=$(host_node "$JS_TOKEN" SEC="$JWT_SECRET" ISS="$JWT_ISSUER" 2>/dev/null)
   if [ -n "$tk" ]; then
-    checar_current_service_host "$tk"
+    check_current_service_host "$tk"
     h=$(curl -s -m 5 -o /dev/null -D - -H "Authorization: Bearer $tk" \
           http://127.0.0.1:44642/tv3/current-service 2>/dev/null | tr -d '\r' | grep -i '^X-TV30-Auth-Warn:' || true)
     # The sub of the test token is not in clients:authorized: 107 even with
     # the right JWT_SECRET.
     info "X-TV30-Auth-Warn com token valido de cliente fora de clients:authorized (esperado 107): ${h:-ausente}"
   else
-    falha "nao consegui gerar o accessToken de teste no ambiente do modulo"
+    fail "nao consegui gerar o accessToken de teste no ambiente do modulo"
   fi
   h=$(curl -s -m 5 -o /dev/null -D - http://127.0.0.1:44642/tv3/current-service 2>/dev/null \
         | tr -d '\r' | grep -i '^X-TV30-Auth-Warn:' || true)
@@ -531,8 +714,8 @@ checar_borda_tv3ws_host() {
 # http://ctx-<h>.apps.localhost:8081, once its entry point has passed in the
 # carousel, writing that origin to origins:associated.
 SID_1002="urn:sbtvd:tv3.0:service:1002"
-abrir_app_1002() {
-  resposta "http://127.0.0.1:8080/appcat/select?id=$SID_1002" >/dev/null
+open_app_1002() {
+  response "http://127.0.0.1:8080/appcat/select?id=$SID_1002" >/dev/null
 }
 
 # HOST_APP = host:port of the open application, read from the origin aop-cc
@@ -541,158 +724,178 @@ abrir_app_1002() {
 # 127.0.0.1:8081 with that Host, without depending on the resolver of the
 # test environment knowing *.localhost.
 HOST_APP=""
-checar_origem_app() {
+check_app_origin() {
   local o="" i=0
   HOST_APP=""
   while [ "$i" -lt 30 ]; do
     o=$(docker exec redis redis-cli --raw HKEYS origins:associated 2>/dev/null \
         | grep -m1 -E '^http://ctx-[0-9a-f]{16}\.apps\.localhost:8081$')
     [ -n "$o" ] && break
-    i=$((i + 1)); sleep 1
+    i=$((i + 1))
+    sleep 1
   done
   if [ -z "$o" ]; then
-    falha "aop-cc gravou a origem da app em origins:associated — nenhuma ctx-<h>.apps.localhost:8081"
+    fail "aop-cc gravou a origem da app em origins:associated — nenhuma ctx-<h>.apps.localhost:8081"
     return 1
   fi
   HOST_APP=${o#http://}
   ok "aop-cc gravou a origem da app em origins:associated: $o"
 }
 
-# checar_app_aberta <description>: the entry point of the application answers
+# check_app_open <description>: the entry point of the application answers
 # on its own origin, through the object proxy, with the bridge of the
 # platform. Depends on HOST_APP.
-checar_app_aberta() {
+check_app_open() {
   [ -n "$HOST_APP" ] || return 1
-  checar_http "$1" http://127.0.0.1:8081/index.html '/.tv30/bridge.js' 10 -H "Host: $HOST_APP"
+  check_http "$1" http://127.0.0.1:8081/index.html '/.tv30/bridge.js' 10 -H "Host: $HOST_APP"
 }
 
-# fechar_app <description>: Escape on the aop-shell under test, which asks
+# close_app <description>: Escape on the aop-shell under test, which asks
 # aop-cc to end the application (end-request); aop-cc removes the origin from
 # origins:associated. Then back to the catalog. Depends on HOST_APP.
-fechar_app() {
+close_app() {
   [ -n "$HOST_APP" ] || return 1
-  resposta "http://127.0.0.1:8080/keydown/27" >/dev/null
+  response "http://127.0.0.1:8080/keydown/27" >/dev/null
   local i=0
   while [ "$i" -lt 10 ]; do
     if ! docker exec redis redis-cli --raw HKEYS origins:associated 2>/dev/null | grep -q -F -x "http://$HOST_APP"; then
       ok "$1"
-      resposta "http://127.0.0.1:8080/btpapp/appcat" >/dev/null
+      response "http://127.0.0.1:8080/btpapp/appcat" >/dev/null
       return 0
     fi
-    i=$((i + 1)); sleep 1
+    i=$((i + 1))
+    sleep 1
   done
-  falha "$1 — a origem http://$HOST_APP continua em origins:associated"
-  resposta "http://127.0.0.1:8080/btpapp/appcat" >/dev/null
+  fail "$1 — a origem http://$HOST_APP continua em origins:associated"
+  response "http://127.0.0.1:8080/btpapp/appcat" >/dev/null
   return 1
 }
 
-# checar_mqtt_ws_aop <description>: the aop-shell on the host serves the MQTT of
-# the TV page over WebSocket on /mqtt and passes it on to mqtt-broker on the
-# port Docker published (porta_ws_mqtt). 101 = the handshake reached the
+# check_mqtt_ws_aop <description>: the aop-shell on the host serves the MQTT
+# of the TV page over WebSocket on /mqtt and passes it on to mqtt-broker on the
+# port Docker published (mqtt_ws_port). 101 = the handshake reached the
 # broker; an empty or wrong port would give 502.
-checar_mqtt_ws_aop() {
+check_mqtt_ws_aop() {
   local r
   r=$(curl -s -i -N --max-time 3 -H "Connection: Upgrade" -H "Upgrade: websocket" \
         -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
         -H "Sec-WebSocket-Protocol: mqtt" http://127.0.0.1:8080/mqtt 2>/dev/null | head -1 | tr -d '\r')
-  if printf '%s' "$r" | grep -q ' 101'; then ok "$1 (porta publicada da 9001: $(porta_ws_mqtt))"
-  else falha "$1 — resposta: ${r:-nenhuma} (porta publicada da 9001: '$(porta_ws_mqtt)')"; fi
+  if printf '%s' "$r" | grep -q ' 101'; then
+    ok "$1 (porta publicada da 9001: $(mqtt_ws_port))"
+  else
+    fail "$1 — resposta: ${r:-nenhuma} (porta publicada da 9001: '$(mqtt_ws_port)')"
+  fi
 }
 
 # Component of scenario 4 (the example of templates/componente/index.js): a
 # name of this test's own, so that a template container that is up
 # (meu-componente) does not answer in place of the host process. Topic and
 # key come from the name, as in index.js.
-COMP_NOME="devhost-componente-$$"
-COMP_TOPICO="tv30/$COMP_NOME/exemplo"
-COMP_CHAVE="tv30:$COMP_NOME:exemplo"
-COMP_PORTA=8090
+COMP_NAME="devhost-componente-$$"
+COMP_TOPIC="tv30/$COMP_NAME/exemplo"
+COMP_KEY="tv30:$COMP_NAME:exemplo"
+COMP_PORT=8090
 # 1 when the test key may have been left in Redis.
-COMP_SUJO=""
+COMP_DIRTY=""
 
-# ping_componente <value> <message> <wait_s>: writes <value> to the key of
+# ping_component <value> <message> <wait_s>: writes <value> to the key of
 # the example, publishes <message> on <topic>/ping and echoes the pong
 # received (empty if none in <wait_s>). A test client in the broker
 # container; the component is on the host.
-ping_componente() {
-  local val=$1 msg=$2 w=$3 out="$LOGDIR/pong-cenario$CEN" bg
-  docker exec redis redis-cli SET "$COMP_CHAVE" "$val" >/dev/null 2>&1
+ping_component() {
+  local val=$1 msg=$2 w=$3 out="$LOGDIR/pong-cenario$SCN" bg
+  docker exec redis redis-cli SET "$COMP_KEY" "$val" >/dev/null 2>&1
   : >"$out"
-  docker exec mqtt-broker mosquitto_sub -h localhost -C 1 -W "$w" -t "$COMP_TOPICO/pong" >"$out" 2>/dev/null &
+  docker exec mqtt-broker mosquitto_sub -h localhost -C 1 -W "$w" -t "$COMP_TOPIC/pong" >"$out" 2>/dev/null &
   bg=$!
   sleep 1
-  docker exec mqtt-broker mosquitto_pub -h localhost -t "$COMP_TOPICO/ping" -m "$msg" >/dev/null 2>&1
+  docker exec mqtt-broker mosquitto_pub -h localhost -t "$COMP_TOPIC/ping" -m "$msg" >/dev/null 2>&1
   wait "$bg" 2>/dev/null
   cat "$out"
 }
 
-limpar_componente() {
-  [ -n "$COMP_SUJO" ] || return 0
-  docker exec redis redis-cli DEL "$COMP_CHAVE" >/dev/null 2>&1 && COMP_SUJO=""
+clean_component() {
+  [ -n "$COMP_DIRTY" ] || return 0
+  docker exec redis redis-cli DEL "$COMP_KEY" >/dev/null 2>&1 && COMP_DIRTY=""
   return 0
 }
 
 # --------------------------------------------------------------- scenarios ---
 
-cenario_1() {
-  CEN=1
-  titulo "CENARIO 1 — tv3ws no host | containers: infra (borda windows) + aop-shell + aop-cc + bcast-sim"
-  parar tv3ws || return
-  subir windows $INFRA aop-shell $TRANSPORTE || return
-  porta_livre 44654 || { falha "porta 44654 ja ocupada no host"; return; }
+scenario_1() {
+  SCN=1
+  title "CENARIO 1 — tv3ws no host | containers: infra (borda windows) + aop-shell + aop-cc + bcast-sim"
+  stop_service tv3ws || return
+  bring_up windows $INFRA aop-shell $TRANSPORT || return
+  if ! port_free 44654; then
+    fail "porta 44654 ja ocupada no host"
+    return
+  fi
   host_start tv3ws MQTT_HOST=127.0.0.1 REDIS_HOST=127.0.0.1 REDIS_PORT=6379 \
     HTTP_PORT=44654 HTTPS_PORT=44655 JWT_SECRET="$JWT_SECRET" JWT_ISSUER="$JWT_ISSUER" \
     OBJECT_PROXY_URL=http://127.0.0.1:8081/ APPS_DOMAIN=apps.localhost \
     SERVER_URL="$SERVER_URL_CFG" WS_PORT_MIN=45000 WS_PORT_MAX=45199 \
     LISTEN_ATTEMPTS=10 MAX_REGISTRATIONS=32 PING_INTERVAL_MS=15000 LOG_LEVEL=INFO || return
-  esperar_modulo "tv3ws no host respondendo em 44654/health" \
-    http://127.0.0.1:44654/health '"status":"ok"' || { host_stop; return; }
-  checar_redis_mqtt
-  checar_log "tv3ws do host conectou no Redis do container" '\[redis\] pronto em 127\.0\.0\.1:6379'
-  checar_log "tv3ws do host conectou no broker do container" 'Connected to MQTT broker'
+  wait_module "tv3ws no host respondendo em 44654/health" \
+    http://127.0.0.1:44654/health '"status":"ok"' || {
+    host_stop
+    return
+  }
+  check_redis_mqtt
+  check_log "tv3ws do host conectou no Redis do container" '\[redis\] pronto em 127\.0\.0\.1:6379'
+  check_log "tv3ws do host conectou no broker do container" 'Connected to MQTT broker'
 
-  checar_borda_tv3ws_host
+  check_edge_tv3ws_host
 
   host_stop
-  checar_http_nao "sem o tv3ws do host a borda para de responder /health (resposta vinha do host)" \
+  check_http_gone "sem o tv3ws do host a borda para de responder /health (resposta vinha do host)" \
     http://127.0.0.1:44642/health '"status":"ok"' 10
 }
 
-cenario_2() {
-  CEN=2
-  titulo "CENARIO 2 — aop-shell no host | containers: infra (borda linux) + tv3ws + aop-cc + bcast-sim"
-  parar aop-shell || return
-  subir linux $INFRA tv3ws $TRANSPORTE || return
-  porta_livre 8080 || { falha "porta 8080 ja ocupada no host"; return; }
-  host_start aop-shell PORT=8080 MQTT_HOST=127.0.0.1 MQTT_WS_PORT="$(porta_ws_mqtt)" \
+scenario_2() {
+  SCN=2
+  title "CENARIO 2 — aop-shell no host | containers: infra (borda linux) + tv3ws + aop-cc + bcast-sim"
+  stop_service aop-shell || return
+  bring_up linux $INFRA tv3ws $TRANSPORT || return
+  if ! port_free 8080; then
+    fail "porta 8080 ja ocupada no host"
+    return
+  fi
+  host_start aop-shell PORT=8080 MQTT_HOST=127.0.0.1 MQTT_WS_PORT="$(mqtt_ws_port)" \
     REDIS_HOST=127.0.0.1 REDIS_PORT=6379 || return
-  esperar_modulo "aop-shell no host servindo 8080" \
-    http://127.0.0.1:8080/appcat 'HTTP_STATUS=200' || { host_stop; return; }
-  checar_redis_mqtt
-  checar_log "aop-shell do host leu os perfis no Redis do container" 'Loaded [0-9]+ users from Redis'
-  checar_log "aop-shell do host conectou no broker do container" 'Connected to MQTT broker'
-  checar_http "aop-shell do host montou o catalogo pela LLS que o aop-cc publicou (MQTT)" \
+  wait_module "aop-shell no host servindo 8080" \
+    http://127.0.0.1:8080/appcat 'HTTP_STATUS=200' || {
+    host_stop
+    return
+  }
+  check_redis_mqtt
+  check_log "aop-shell do host leu os perfis no Redis do container" 'Loaded [0-9]+ users from Redis'
+  check_log "aop-shell do host conectou no broker do container" 'Connected to MQTT broker'
+  check_http "aop-shell do host montou o catalogo pela LLS que o aop-cc publicou (MQTT)" \
     http://127.0.0.1:8080/appcat 'Sintetico' 30
-  abrir_app_1002
-  checar_origem_app && checar_app_aberta "sintonia do aop-shell do host -> aplicacao lancada pelo aop-cc na comporta"
-  checar_mqtt_ws_aop "aop-shell do host -> mqtt-broker em container pelo WebSocket /mqtt"
-  fechar_app "Esc no aop-shell do host -> aop-cc encerrou a aplicacao (end-request)"
-  checar_http "borda (linux) 44642 /health -> tv3ws em container" \
+  open_app_1002
+  check_app_origin && check_app_open "sintonia do aop-shell do host -> aplicacao lancada pelo aop-cc na comporta"
+  check_mqtt_ws_aop "aop-shell do host -> mqtt-broker em container pelo WebSocket /mqtt"
+  close_app "Esc no aop-shell do host -> aop-cc encerrou a aplicacao (end-request)"
+  check_http "borda (linux) 44642 /health -> tv3ws em container" \
     http://127.0.0.1:44642/health '"status":"ok"' 30 || diag_container tv3ws
   host_stop
-  checar_http_nao "sem o aop-shell do host a 8080 para de responder (resposta vinha do host)" \
+  check_http_gone "sem o aop-shell do host a 8080 para de responder (resposta vinha do host)" \
     http://127.0.0.1:8080/appcat 'Sintetico' 5
 }
 
-cenario_3() {
-  CEN=3
-  titulo "CENARIO 3 — tv3ws e aop-shell no host | containers: infra (borda windows) + aop-cc + bcast-sim"
-  parar tv3ws || return
-  parar aop-shell || return
-  subir windows $INFRA $TRANSPORTE || return
+scenario_3() {
+  SCN=3
+  title "CENARIO 3 — tv3ws e aop-shell no host | containers: infra (borda windows) + aop-cc + bcast-sim"
+  stop_service tv3ws || return
+  stop_service aop-shell || return
+  bring_up windows $INFRA $TRANSPORT || return
   local p
   for p in 44654 8080; do
-    porta_livre "$p" || { falha "porta $p ja ocupada no host"; return; }
+    if ! port_free "$p"; then
+      fail "porta $p ja ocupada no host"
+      return
+    fi
   done
 
   # tv3ws: the same variables as scenario 1 (the windows edge looks for
@@ -702,133 +905,143 @@ cenario_3() {
     OBJECT_PROXY_URL=http://127.0.0.1:8081/ APPS_DOMAIN=apps.localhost \
     SERVER_URL="$SERVER_URL_CFG" WS_PORT_MIN=45000 WS_PORT_MAX=45199 \
     LISTEN_ATTEMPTS=10 MAX_REGISTRATIONS=32 PING_INTERVAL_MS=15000 LOG_LEVEL=INFO || return
-  esperar_modulo "tv3ws no host respondendo em 44654/health" \
+  wait_module "tv3ws no host respondendo em 44654/health" \
     http://127.0.0.1:44654/health '"status":"ok"' || return
 
-  host_start aop-shell PORT=8080 MQTT_HOST=127.0.0.1 MQTT_WS_PORT="$(porta_ws_mqtt)" \
+  host_start aop-shell PORT=8080 MQTT_HOST=127.0.0.1 MQTT_WS_PORT="$(mqtt_ws_port)" \
     REDIS_HOST=127.0.0.1 REDIS_PORT=6379 || return
-  esperar_modulo "aop-shell no host servindo 8080" \
+  wait_module "aop-shell no host servindo 8080" \
     http://127.0.0.1:8080/appcat 'HTTP_STATUS=200' || return
-  info "no host ao mesmo tempo: $HOST_LISTA"
+  info "no host ao mesmo tempo: $HOST_LIST"
 
   # host -> Redis/MQTT from the environment of EACH module, and the
   # connection logs.
-  host_usar tv3ws || return
-  checar_redis_mqtt
-  checar_log "tv3ws do host conectou no Redis do container" '\[redis\] pronto em 127\.0\.0\.1:6379'
-  checar_log "tv3ws do host conectou no broker do container" 'Connected to MQTT broker'
-  host_usar aop-shell || return
-  checar_redis_mqtt
-  checar_log "aop-shell do host leu os perfis no Redis do container" 'Loaded [0-9]+ users from Redis'
-  checar_log "aop-shell do host conectou no broker do container" 'Connected to MQTT broker'
+  host_use tv3ws || return
+  check_redis_mqtt
+  check_log "tv3ws do host conectou no Redis do container" '\[redis\] pronto em 127\.0\.0\.1:6379'
+  check_log "tv3ws do host conectou no broker do container" 'Connected to MQTT broker'
+  host_use aop-shell || return
+  check_redis_mqtt
+  check_log "aop-shell do host leu os perfis no Redis do container" 'Loaded [0-9]+ users from Redis'
+  check_log "aop-shell do host conectou no broker do container" 'Connected to MQTT broker'
 
   # Edge (container) -> tv3ws on the host.
-  host_usar tv3ws || return
-  checar_borda_tv3ws_host
+  host_use tv3ws || return
+  check_edge_tv3ws_host
 
   # aop-cc (container) -> broker -> aop-shell on the host, and the tuning of
   # the aop-shell on the host -> aop-cc.
-  checar_http "aop-shell do host montou o catalogo pela LLS que o aop-cc publicou (MQTT)" \
+  check_http "aop-shell do host montou o catalogo pela LLS que o aop-cc publicou (MQTT)" \
     http://127.0.0.1:8080/appcat 'Sintetico' 30
-  abrir_app_1002
-  checar_origem_app && checar_app_aberta "sintonia do aop-shell do host -> aplicacao lancada pelo aop-cc na comporta"
-  checar_mqtt_ws_aop "aop-shell do host -> mqtt-broker em container pelo WebSocket /mqtt"
-  fechar_app "Esc no aop-shell do host -> aop-cc encerrou a aplicacao (end-request)"
+  open_app_1002
+  check_app_origin && check_app_open "sintonia do aop-shell do host -> aplicacao lancada pelo aop-cc na comporta"
+  check_mqtt_ws_aop "aop-shell do host -> mqtt-broker em container pelo WebSocket /mqtt"
+  close_app "Esc no aop-shell do host -> aop-cc encerrou a aplicacao (end-request)"
 
   # Negative proofs: each response came from the host process.
-  host_usar tv3ws && host_stop
-  checar_http_nao "sem o tv3ws do host a borda para de responder /health (resposta vinha do host)" \
+  host_use tv3ws && host_stop
+  check_http_gone "sem o tv3ws do host a borda para de responder /health (resposta vinha do host)" \
     http://127.0.0.1:44642/health '"status":"ok"' 10
-  host_usar aop-shell && host_stop
-  checar_http_nao "sem o aop-shell do host a 8080 para de responder (resposta vinha do host)" \
+  host_use aop-shell && host_stop
+  check_http_gone "sem o aop-shell do host a 8080 para de responder (resposta vinha do host)" \
     http://127.0.0.1:8080/appcat 'Sintetico' 5
 }
 
-cenario_4() {
-  CEN=4
-  titulo "CENARIO 4 — componente novo no host (templates/componente) | containers: redis, mqtt-broker (borda parada)"
-  subir linux redis mqtt-broker || return
+scenario_4() {
+  SCN=4
+  title "CENARIO 4 — componente novo no host (templates/componente) | containers: redis, mqtt-broker (borda parada)"
+  bring_up linux redis mqtt-broker || return
   # Proof that the path does not go through the edge: it stays stopped during
   # the scenario (another scenario or the restore brings it back).
-  parar edgegateway "a borda fica fora do caminho: o componente fala direto com Redis e broker" || return
-  porta_livre "$COMP_PORTA" || {
-    falha "porta $COMP_PORTA ja ocupada no host (container meu-componente do template de pe?)"; return; }
-  host_start componente COMPONENTE_NOME="$COMP_NOME" MQTT_HOST=127.0.0.1 MQTT_PORT=1883 \
-    REDIS_HOST=127.0.0.1 REDIS_PORT=6379 PORT="$COMP_PORTA" || return
-  esperar_modulo "componente no host respondendo em $COMP_PORTA/health (so abre com Redis e broker conectados)" \
-    "http://127.0.0.1:$COMP_PORTA/health" '"status":"ok"' || return
-  checar_redis_host
-  checar_log "componente do host falou com o Redis do container por 127.0.0.1" \
-    '\['"$COMP_NOME"'\] redis 127\.0\.0\.1:6379 PING -> PONG'
-  checar_log "componente do host conectou no broker do container por 127.0.0.1" \
-    '\['"$COMP_NOME"'\] mqtt 127\.0\.0\.1:1883 conectado'
+  stop_service edgegateway "a borda fica fora do caminho: o componente fala direto com Redis e broker" || return
+  if ! port_free "$COMP_PORT"; then
+    fail "porta $COMP_PORT ja ocupada no host (container meu-componente do template de pe?)"
+    return
+  fi
+  host_start componente COMPONENTE_NOME="$COMP_NAME" MQTT_HOST=127.0.0.1 MQTT_PORT=1883 \
+    REDIS_HOST=127.0.0.1 REDIS_PORT=6379 PORT="$COMP_PORT" || return
+  wait_module "componente no host respondendo em $COMP_PORT/health (so abre com Redis e broker conectados)" \
+    "http://127.0.0.1:$COMP_PORT/health" '"status":"ok"' || return
+  check_redis_host
+  check_log "componente do host falou com o Redis do container por 127.0.0.1" \
+    '\['"$COMP_NAME"'\] redis 127\.0\.0\.1:6379 PING -> PONG'
+  check_log "componente do host conectou no broker do container por 127.0.0.1" \
+    '\['"$COMP_NAME"'\] mqtt 127\.0\.0\.1:1883 conectado'
 
   # Ping through the broker; the component reads the key in Redis and answers
   # on /pong.
   local i=0 val="" msg="" r=""
-  COMP_SUJO=1
+  COMP_DIRTY=1
   while [ "$i" -lt 3 ]; do
-    val="v-$$-$RANDOM"; msg="ping-$$-$RANDOM"
-    r=$(ping_componente "$val" "$msg" 10)
+    val="v-$$-$RANDOM"
+    msg="ping-$$-$RANDOM"
+    r=$(ping_component "$val" "$msg" 10)
     if printf '%s' "$r" | grep -q -F -e "\"ping\":\"$msg\"" \
-       && printf '%s' "$r" | grep -q -F -e "\"valor\":\"$val\""; then break; fi
+       && printf '%s' "$r" | grep -q -F -e "\"valor\":\"$val\""; then
+      break
+    fi
     i=$((i + 1))
   done
   if [ "$i" -lt 3 ]; then
-    ok "ping em $COMP_TOPICO/ping voltou em /pong com o valor gravado agora no Redis (pub/sub e leitura do componente)"
+    ok "ping em $COMP_TOPIC/ping voltou em /pong com o valor gravado agora no Redis (pub/sub e leitura do componente)"
   else
-    falha "ping/pong do componente — esperado ping=$msg e valor=$val, recebido: $(recorte "$r")"
+    fail "ping/pong do componente — esperado ping=$msg e valor=$val, recebido: $(excerpt "$r")"
   fi
-  checar_log "o proprio componente do host registrou o ping respondido" '\['"$COMP_NOME"'\] ping .* -> pong'
+  check_log "o proprio componente do host registrou o ping respondido" '\['"$COMP_NAME"'\] ping .* -> pong'
 
   host_stop
-  r=$(ping_componente "v-$$-fim" "ping-$$-fim" 5)
-  if [ -z "$r" ]; then ok "sem o componente do host o ping fica sem pong (a resposta vinha do host)"
-  else falha "pong recebido com o componente do host encerrado: $(recorte "$r")"; fi
-  limpar_componente
+  r=$(ping_component "v-$$-fim" "ping-$$-fim" 5)
+  if [ -z "$r" ]; then
+    ok "sem o componente do host o ping fica sem pong (a resposta vinha do host)"
+  else
+    fail "pong recebido com o componente do host encerrado: $(excerpt "$r")"
+  fi
+  clean_component
 }
 
 # ------------------------------------------------------------------ restore ---
 
-RESTAURADO=""
-restaurar() {
-  [ -z "$RESTAURADO" ] || return 0
-  RESTAURADO=1
-  host_stop_todos
+RESTORED=""
+restore() {
+  [ -z "$RESTORED" ] || return 0
+  RESTORED=1
+  host_stop_all
   # Test key of scenario 4, if it was interrupted.
-  limpar_componente
-  CEN="-"
-  if [ -n "${ANTES// /}" ]; then
-    titulo "restaurando a stack padrao (EDGE_VARIANT=linux; COMPOSE_FILE do .env)"
+  clean_component
+  SCN="-"
+  if [ -n "${BEFORE// /}" ]; then
+    title "restaurando a stack padrao (EDGE_VARIANT=linux; COMPOSE_FILE do .env)"
     if EDGE_VARIANT=linux compose_env up -d >>"$LOGDIR/compose.log" 2>&1; then
       echo "  ok    stack padrao de pe"
     else
       echo "  ERRO  falha ao restaurar (ver $LOGDIR/compose.log)"
     fi
   else
-    titulo "a stack nao estava de pe antes do teste: docker compose down"
+    title "a stack nao estava de pe antes do teste: docker compose down"
     compose_env down >>"$LOGDIR/compose.log" 2>&1 || echo "  ERRO  falha no down (ver $LOGDIR/compose.log)"
   fi
 }
-trap 'restaurar' EXIT
+trap 'restore' EXIT
 # HUP too: closing the session (e.g. wsl.exe ended on the Windows side)
 # sends SIGHUP, which without a trap would kill the script without restoring.
 trap 'echo; echo "interrompido"; exit 130' INT TERM HUP
 
 # --------------------------------------------------------------------- main ---
 
-echo "TV30 — teste dev-host: cenarios [$CENARIOS], modo $MODO$( [ "$MODO" = docker ] && echo " ($IMAGEM)")"
-echo "stack antes do teste: ${ANTES:-nada rodando}"
+echo "TV30 — teste dev-host: cenarios [$SCENARIOS], modo $MODE$( [ "$MODE" = docker ] && echo " ($IMAGE)")"
+echo "stack antes do teste: ${BEFORE:-nada rodando}"
 echo "logs: $LOGDIR"
 
-for n in $CENARIOS; do
-  "cenario_$n"
-  host_stop_todos
+for n in $SCENARIOS; do
+  "scenario_$n"
+  host_stop_all
 done
 
-restaurar
+restore
 
-titulo "RESUMO ($PASS PASS, $FAIL FAIL)"
-for l in ${RESUMO[@]+"${RESUMO[@]}"}; do echo "  $l"; done
+title "SUMMARY ($PASS PASS, $FAIL FAIL)"
+for l in ${SUMMARY[@]+"${SUMMARY[@]}"}; do
+  echo "  $l"
+done
 echo "logs dos modulos e do compose: $LOGDIR"
 [ "$FAIL" -eq 0 ]
