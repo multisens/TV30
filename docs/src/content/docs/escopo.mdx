@@ -147,6 +147,7 @@ Comportamentos implementados que não seguem a norma.
 | Cada aplicação de emissora tem o seu próprio endereço | É assim que o testbed reconhece a aplicação da emissora como cliente local associado, pelo `Origin` das chamadas (a C.4.1.7 deixa o mecanismo à implementação). Fora do navegador, o `Origin` pode ser forjado, e quem o forja passa por cliente local associado |
 | A porta HTTPS (44643) usa um certificado gerado pelo testbed na primeira subida | A C.4.1.1 admite o certificado autoassinado pela plataforma. O navegador avisa que ele não é confiável |
 | Credenciais exigidas por padrão (`AUTH_ENFORCE=enforce`) | `warn` existe como opção explícita, para um cliente que ainda não obtém o token |
+| Tópico sem esquema recusado por padrão (`SCHEMA_ENFORCE=enforce`) | Toda mensagem da plataforma tem formato declarado; `warn` existe para o componente cujo esquema ainda não foi escrito |
 | Versões de API de 100.0 em diante trazem propostas para a norma | Só respondem quando pedidas pelo cabeçalho `Accept-Version`; sem ele, vale a norma |
 | O anúncio SSDP roda no computador, fora do Docker | Dentro do Docker, o anúncio só chega à rede no Linux |
 | Ao gravar um atributo de perfil, a aplicação provoca um aviso ao espectador, depois de gravar | A Tabela C.74 manda notificar o usuário; o testbed lê isso como aviso, e não como pedido de confirmação |

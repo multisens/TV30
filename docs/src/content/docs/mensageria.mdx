@@ -51,15 +51,20 @@ com os perfis criados.
 
 ## Esquema das mensagens
 
-O plugin confere o payload de cada publicação num tópico com esquema declarado e recusa o que não o
-cumpre: a mensagem não chega a quem assina.
+O plugin confere o payload de cada publicação contra o esquema do tópico e recusa o que não o cumpre:
+a mensagem não chega a quem assina. A publicação num tópico sem esquema também é recusada.
 
-| Publicação | Conferida |
+| Publicação | O que acontece |
 |---|---|
-| num tópico com esquema, com payload | sim |
-| num tópico sem esquema | não |
-| com payload vazio (a limpeza de uma retida) | não |
-| em `errors/*`, `$SYS/*` e nos tópicos do teste de latência | não |
+| num tópico com esquema, com payload | conferida; fora do esquema, recusada |
+| num tópico sem esquema, com payload | recusada (`NO_SCHEMA`); com `SCHEMA_ENFORCE=warn`, passa, com o aviso |
+| com payload vazio (a limpeza de uma retida) | passa, sem conferência |
+| em `errors/*`, `$SYS/*` e nos tópicos do teste de latência | passa, sem conferência |
+
+`SCHEMA_ENFORCE`, no `.env` da raiz, vale `enforce` por padrão. `warn` serve a um componente em
+desenvolvimento cujo esquema ainda não foi declarado: a publicação passa, e o aviso sai em
+`errors/<client_id>` e no log do broker como `Topic without a schema passes`. Outro valor impede o
+broker de subir. A mudança vale depois de `docker compose --profile mqtt up -d mqtt-broker`.
 
 - **Onde estão os esquemas:** `infra/mqtt-broker/plugin/config/schemas.json`, uma chave por tópico,
   exato ou com `+` e `#`. Vale a chave igual ao tópico; sem ela, a primeira chave com curinga que casa,
@@ -84,11 +89,11 @@ ignoradas sem aviso: a regra que depende delas não é conferida.
 
 ### Erro de validação
 
-A publicação recusada sai no log do broker (`Validation failed for topic <tópico>: <motivo>`) e em
-`errors/<client_id>`, sem retenção:
+A publicação recusada sai no log do broker (`Validation failed for topic <tópico>: <motivo>`, ou
+`Topic without a schema: <tópico>`) e em `errors/<client_id>`, sem retenção:
 
 ```json
-{"timestamp": "AAAA-MM-DDTHH:MM:SS", "topic": "...", "error_type": "INVALID_JSON | SCHEMA_VALIDATION_FAILED",
+{"timestamp": "AAAA-MM-DDTHH:MM:SS", "topic": "...", "error_type": "NO_SCHEMA | INVALID_JSON | SCHEMA_VALIDATION_FAILED",
  "details": "...", "client_id": "...", "payload": "..."}
 ```
 
@@ -113,8 +118,8 @@ A publicação recusada sai no log do broker (`Validation failed for topic <tóp
    docker logs mqtt-broker 2>&1 | grep -E "Schemas? loaded"
    ```
 
-   Sai `Schemas loaded from file: <n> topics configured`. Com o arquivo em JSON inválido, sai só
-   `Invalid JSON in schemas file`, e o broker sobe **sem nenhum esquema**.
+   Sai `Schemas loaded from file: <n> topics configured`. Com o arquivo em JSON inválido, sai
+   `Invalid JSON in schemas file`, e o broker não sobe.
 
 Para conferir uma regra, assine `errors/#` e publique um payload que a viole:
 

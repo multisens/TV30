@@ -10,13 +10,18 @@ sleep 8
 echo "== log do broker (plugin carregado, sem espera de Redis) =="
 docker logs mqtt-broker 2>&1 | grep -iE "plugin loaded|Waiting for Redis" | tail -2
 
-echo "== validacao de schema: payload INVALIDO (value=999) deve ser rejeitado =="
-docker exec mqtt-broker mosquitto_pub -t 'sensor/room1/temperature' -m '{"value":999}' 2>&1
+echo "== validacao de schema: payload INVALIDO deve ser rejeitado =="
+docker exec mqtt-broker mosquitto_pub -t 'tv30/smoke/exemplo/pong' -m '{"x":1}' 2>&1
 sleep 1
 docker logs mqtt-broker 2>&1 | grep -i "Validation FAILED" | tail -1
 
+echo "== topico SEM esquema deve ser rejeitado (SCHEMA_ENFORCE=enforce) =="
+docker exec mqtt-broker mosquitto_pub -t 'tv30/smoke/sem-esquema' -m '{"x":1}' 2>&1
+sleep 1
+docker logs mqtt-broker 2>&1 | grep -E "Topic without a schema" | tail -1
+
 echo "== payload VALIDO deve passar =="
-docker exec mqtt-broker mosquitto_pub -t 'sensor/room1/temperature' -m '{"value":21}' && echo "publicado OK"
+docker exec mqtt-broker mosquitto_pub -t 'tv30/smoke/exemplo/ping' -m 'ping' && echo "publicado OK"
 
 echo "== AoP: GET / e /profile/create =="
 docker run --rm --network ginga_net alpine:3 sh -c '

@@ -40,8 +40,10 @@ problema já apareceu, comece por [Solução de problemas](../troubleshooting/).
 
 ## Estado
 
-- **Tópico sem esquema passa sem conferência.** O broker só recusa a mensagem fora do esquema de um
-  tópico que tem esquema declarado ([Mensageria (MQTT)](../mensageria/#esquema-das-mensagens)).
+- **Tópico sem esquema é recusado.** A mensagem não chega a quem assina, e quem publica com QoS 0
+  não recebe erro: o aviso sai em `errors/<client_id>`. Declare o esquema, ou use
+  `SCHEMA_ENFORCE=warn` enquanto o componente está em desenvolvimento
+  ([Mensageria (MQTT)](../mensageria/#esquema-das-mensagens)).
 - **Gravar no Redis por fora das funções funciona, mas aparece na auditoria.** Nada impede a escrita
   direta; quem confere o formato são as funções do esquema
   ([Modelo de dados Redis](../modelo-redis/#o-esquema-na-escrita)).

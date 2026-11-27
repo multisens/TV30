@@ -440,9 +440,10 @@ s.on("connect",()=>s.write("PING\r\n"));
 s.on("data",d=>{const r=d.toString().trim();console.log(r);clearTimeout(t);s.destroy();process.exit(r==="+PONG"?0:1)});
 s.on("error",e=>{console.log(e.message);process.exit(1)});'
 
-# host -> MQTT: subscribes and publishes on its own topic with the mqtt
+# host -> MQTT: subscribes and publishes on its own topic, under the schema
+# of the template example (tv30/+/exemplo/ping), with the mqtt
 # library of the module.
-JS_MQTT='const mqtt=require("mqtt");const tp="tv30/devhost/probe/"+process.pid+"-"+Date.now();
+JS_MQTT='const mqtt=require("mqtt");const tp="tv30/devhost-"+process.pid+"-"+Date.now()+"/exemplo/ping";
 const c=mqtt.connect("mqtt://127.0.0.1:1883",{connectTimeout:4000,reconnectPeriod:0});
 const t=setTimeout(()=>{console.log("timeout");process.exit(1)},8000);
 c.on("connect",()=>c.subscribe(tp,e=>{if(e){console.log(e.message);process.exit(1)}c.publish(tp,"ping")}));

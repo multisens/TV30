@@ -45,7 +45,8 @@ services:
       PORT: 8090
       # Only for the example (index.js): test topic and key. The defaults
       # derive from the component name: tv30/<name>/exemplo and
-      # tv30:<name>:exemplo.
+      # tv30:<name>:exemplo. The broker has the schema of
+      # tv30/+/exemplo/ping and pong only; another topic needs its own.
       # EXEMPLO_TOPICO: tv30/meu-componente/exemplo
       # EXEMPLO_CHAVE: tv30:meu-componente:exemplo
       # A new component does not validate credentials: the edge (tv30-auth

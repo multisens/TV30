@@ -123,6 +123,7 @@ valem o padrão entre parênteses.
 | `EDGE_VARIANT` | `linux` | Onde a borda procura o tv3ws: `linux` (container) ou `windows` (no host; [Desenvolvimento com serviço no host](../dev-local/)) |
 | `JWT_SECRET`, `JWT_ISSUER` | comentadas | Segredo e emissor do access token, os mesmos para o tv3ws e a borda. Troque fora do laboratório |
 | `AUTH_ENFORCE` | comentada (`enforce`) | `warn` só avisa nas recusas de credencial ([Borda e credenciais](../borda-credenciais/)) |
+| `SCHEMA_ENFORCE` | comentada (`enforce`) | `warn` deixa passar, com aviso, a publicação em tópico sem esquema ([Mensageria (MQTT)](../mensageria/#esquema-das-mensagens)) |
 | `REDIS_COMMANDER_USER`, `REDIS_COMMANDER_PASSWORD` | comentadas (`admin`, `tv30-redis-admin`) | Login do Redis Commander |
 | `SERVER_URL` | `localhost` | O host que os aparelhos da rede usam para abrir os WebSockets dos dispositivos remotos: numa rede de verdade, o IP desta máquina |
 | `TV3WS_WS_TLS` | comentada | `false` abre o ponto de entrada do dispositivo remoto em `ws://`, e não em `wss://` |

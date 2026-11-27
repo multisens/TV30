@@ -236,6 +236,7 @@ anuncia.
 
 | Sintoma | Causa | O que fazer |
 |---|---|---|
+| `NO_SCHEMA`, e a mensagem não chega a quem assina | O tópico não tem esquema em `infra/mqtt-broker/plugin/config/schemas.json` | Declare o esquema e reconstrua o broker ([Mensageria (MQTT)](../mensageria/#acrescentar-ou-mudar-um-esquema)). Em desenvolvimento, `SCHEMA_ENFORCE=warn` no `.env` e `docker compose --profile mqtt up -d mqtt-broker` |
 | `INVALID_JSON` num payload que parece JSON | O plugin aceita exatamente um texto JSON: sobra depois do valor, NUL, comentário, aspas simples e vírgula sobrando são recusados | Mande só o JSON |
 | Texto recusado num tópico de texto (`aop/currentUser`, as camadas) | Um payload que é JSON (`42`, `true`, `{"id":"x"}`) vale como esse valor, e não como texto | Mande o texto sem formar JSON |
 | `"truncated":true` | A mensagem tem no máximo 2047 bytes, e um campo foi cortado | O `topic` e o `details` dizem a recusa |
