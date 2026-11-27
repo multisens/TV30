@@ -8,8 +8,8 @@ import { redisKeys } from '../../data/redis-keys.ts';
 
 O **Redis** é o armazenamento único do testbed: guarda o estado que algum componente precisa consultar
 a qualquer momento, como os perfis, a sessão e as credenciais. O que só dispara comportamento passa
-pela [mensageria](../mensageria/); um dado com as duas naturezas vive nos dois, e algumas chaves de
-sessão espelham um tópico retido.
+pela [mensageria](../mensageria/); um dado com as duas naturezas vive nos dois: a casca grava o
+perfil e o serviço correntes na sessão antes de publicar o tópico retido de cada um.
 
 Cada família de chave tem um dono, que define o formato dela, e toda escrita do código passa por uma
 função do próprio Redis que confere o esquema ([O esquema na escrita](#o-esquema-na-escrita)).
@@ -62,8 +62,8 @@ As funções se chamam com `numkeys` 0: elas montam o nome da chave pelos argume
 
 | Função | Argumentos | Quem chama |
 |---|---|---|
-| `tv30_session_user`, `tv30_session_service_id` | `<id ou vazio>` | `tv3ws` |
-| `tv30_session_service` | `<campo> <valor> ...` | `tv3ws` |
+| `tv30_session_user` | `<id ou vazio>` | casca, `tv3ws` |
+| `tv30_session_service` | `[<campo> <valor> ...]`; grava também `session:current-service-id`; nenhum, nenhum serviço | casca |
 | `tv30_avatar_write` | `<nome> <rótulo> <tipo de mídia> <corpo>` | carga do conjunto de avatares |
 | `tv30_profile_write` | `<id> <n> <serviço 1..n> <campo> <valor> ...` | casca, carga inicial |
 | `tv30_profile_last_access` | `<id> <ms>` | casca |
@@ -86,7 +86,7 @@ O efeito e o retorno de cada uma estão em `functions` no `infra/redis/schema.js
 ### Gravar à mão
 
 ```bash
-docker exec redis redis-cli FCALL tv30_session_service_id 0 urn:sbtvd:tv3.0:service:1001
+docker exec redis redis-cli FCALL tv30_session_service 0 serviceContextId urn:sbtvd:tv3.0:service:1001 serviceName "" serviceId 1001
 docker exec redis redis-cli FCALL tv30_client_block 0 <clientid>
 docker exec redis redis-cli FCALL_RO tv30_version 0
 ```

@@ -49,29 +49,30 @@ export const redisKeys: NameTree = {
         family({
             name: 'session:current-user',
             type: 'STRING',
-            writer: '<code>tv3ws</code>',
+            writer: 'casca, na escolha e na remoção do perfil; <code>tv3ws</code>, na C.6.14.4',
             reader: '<code>tv3ws</code>',
             functions: ['tv30_session_user'],
-            holds: 'O id do perfil corrente, espelho do tópico <code>aop/currentUser</code>; vazio, '
-                + 'nenhum. Até 64 caracteres.',
+            holds: 'O id do perfil corrente, gravado antes de o tópico <code>aop/currentUser</code> '
+                + 'sair; vazio, nenhum. Até 64 caracteres.',
         }),
         family({
             name: 'session:current-service-id',
             type: 'STRING',
-            writer: '<code>tv3ws</code>',
+            writer: 'casca, junto com <code>session:current-service</code>',
             reader: '<code>tv3ws</code>; borda, no bind-token e na C.6.8; casca, na criação de perfil',
-            functions: ['tv30_session_service_id'],
-            holds: 'O id do serviço corrente, espelho do tópico <code>aop/currentService</code>; '
-                + 'vazio, nenhum. Até 256 caracteres.',
+            functions: ['tv30_session_service'],
+            holds: 'O id do serviço corrente, gravado antes de o tópico <code>aop/currentService</code> '
+                + 'sair; vazio, nenhum. Até 256 caracteres.',
         }),
         family({
             name: 'session:current-service',
             type: 'HASH',
-            writer: '<code>tv3ws</code>',
-            reader: 'borda, na C.6.8.3',
+            writer: 'casca, na escolha do serviço',
+            reader: '<code>tv3ws</code>, na C.6.3.1 e na C.6.14.5; borda, na C.6.8.3',
             functions: ['tv30_session_service'],
-            holds: 'Os cinco campos do serviço corrente (Tabela C.8), regravados a cada troca de '
-                + 'serviço.',
+            holds: 'Os três campos do serviço corrente (Tabela C.8): <code>serviceContextId</code>, '
+                + '<code>serviceName</code> (o <code>appName</code> do BAM) e <code>serviceId</code> '
+                + '(o da SLT), regravados a cada troca de serviço; sem serviço corrente, não existe.',
         }),
         family({
             name: 'session:current-app',
