@@ -157,7 +157,7 @@ bash scripts/test-remote-device-v100.sh
 
 ```bash
 ./scripts/test-dev-host.sh               # cenários 1 a 4
-./scripts/test-dev-host.sh --cenario 2   # um só
+./scripts/test-dev-host.sh --scenario 2  # um só
 ```
 
 - **Confere:** as combinações de

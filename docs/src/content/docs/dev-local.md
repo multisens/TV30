@@ -123,7 +123,7 @@ com o broker e com quem depende dele.
 
 ```bash
 ./scripts/test-dev-host.sh               # cenários 1 a 4, em ordem
-./scripts/test-dev-host.sh --cenario 2   # um só, ou uma lista: 1,3
+./scripts/test-dev-host.sh --scenario 2  # um só, ou uma lista: 1,3
 ./scripts/test-dev-host.sh --build       # reconstrói as imagens antes
 ```
 
@@ -137,7 +137,7 @@ com o broker e com quem depende dele.
 - O script precisa do bash 4. No macOS, `brew install bash` e
   `/opt/homebrew/bin/bash scripts/test-dev-host.sh`.
 - Sem Node no Linux, ele roda o módulo num container `node` com a rede do host
-  (`DEVHOST_MODO=docker`).
+  (`DEVHOST_MODE=docker`).
 - No fim, ele restaura a stack padrão, se ela estava de pé, ou a derruba.
 - O que cada cenário confere está em [Como testar](../como-testar/).
 
