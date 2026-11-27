@@ -4,10 +4,10 @@
 import { getCollection } from 'astro:content';
 import Items from './aop-map-items.astro';
 import type { Unit } from '../lib/aop-units';
-import { STATUSES, STATUS_LABELS, UNITS_DATA_PATH, bySections } from '../lib/aop-units';
+import { STATUSES, STATUS_LABELS, UNITS_DATA_PATH, bySections, withDerivedStatus } from '../lib/aop-units';
 import '../styles/aop-map.css';
 
-const units = (await getCollection('units')).map((entry) => entry.data).sort(bySections);
+const units = withDerivedStatus((await getCollection('units')).map((entry) => entry.data)).sort(bySections);
 const groups = (await getCollection('groups')).map((entry) => entry.data).sort(bySections);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const unitsUrl = `${base}/${UNITS_DATA_PATH}`;

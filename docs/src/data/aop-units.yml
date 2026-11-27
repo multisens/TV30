@@ -1,7 +1,8 @@
 # Implementation units of the TV 3.0 AoP receiver and their state in the
 # testbed, one entry per unit; the rd- units, which run on remote devices,
 # are left out. The units map and its counts derive from this file.
-# status: implemented | partial | absent | out (out of scope).
+# status: implemented | partial | absent | out (out of scope); a grouping
+# in scope has none: the build derives it from its children in scope.
 # box: map box; parent: unit it is drawn inside; group: summary it is
 # counted in (id in aop-groups.yml); note: short note shown in the panel.
 # The build refuses entries outside the schema in src/content.config.ts.
@@ -338,7 +339,6 @@
 - id: tv3ws-dtv-context
   nature: agrupamento
   sections: C.6.3
-  status: partial
   box: webservices
   group: tv3ws-dtv-context
 - id: tv3ws-current-service
@@ -593,7 +593,6 @@
 - id: tv3ws-broadcaster-security
   nature: agrupamento
   sections: C.6.8, C.6.8.1
-  status: implemented
   box: webservices
   group: tv3ws-broadcaster-security
 - id: tv3ws-bind-context-register
@@ -740,7 +739,6 @@
 - id: tv3ws-users
   nature: agrupamento
   sections: C.6.14
-  status: partial
   box: webservices
   group: tv3ws-users
 - id: tv3ws-current-service-users
@@ -817,7 +815,6 @@
 - id: tv3ws-sensory-effects
   nature: agrupamento
   sections: C.6.16
-  status: implemented
   box: webservices
   group: tv3ws-sensory-effects
 - id: tv3ws-sensory-effects-renderers
@@ -1309,7 +1306,6 @@
 - id: ginga-html5-network
   nature: agrupamento
   sections: B.6
-  status: partial
   box: ginga-html5
 - id: ginga-html5-network-user-agent
   nature: requisito transversal
