@@ -95,9 +95,13 @@ fcall() {
   fi
   printf '%s\n' "$out"
 }
-# Current service in place of tv3ws (mirror of aop/currentService); empty
+# Current service in place of the AoP, which writes the session: the hash
+# session:current-service and session:current-service-id together; empty
 # means no current service.
-servico_corrente() { fcall tv30_session_service_id "$1" >/dev/null; }
+servico_corrente() {
+  if [ -n "$1" ]; then fcall tv30_session_service serviceContextId "$1" serviceName "" serviceId "" >/dev/null
+  else fcall tv30_session_service >/dev/null; fi
+}
 # Schema audit: one "key | family | reason" line per finding.
 auditoria() {
   docker exec redis redis-cli --raw FCALL_RO tv30_audit 0 2>&1 \
@@ -122,7 +126,7 @@ ORIG_SVC=$(rc GET session:current-service-id)
 # (restored in the trap).
 ORIG_APP=$(rc --raw HGETALL session:current-app | tr -d '\r')
 # Retained aop/currentService and hash session:current-service before the
-# test (restored in the trap if the C.6.3.1 cases touch them).
+# test (restored in the trap).
 CS_TOPIC=aop/currentService
 ORIG_CS=$(docker exec mqtt-broker mosquitto_sub -t "$CS_TOPIC" -C 1 -W 2 --retained-only 2>/dev/null)
 ORIG_CS_HASH=$(rc HGETALL session:current-service | base64 | tr -d "\n")
@@ -169,7 +173,7 @@ edge_mode() {
 TV3WS_TOUCHED=0
 # 1 after a case freezes redis.
 REDIS_TOUCHED=0
-# 1 after the C.6.3.1 cases publish aop/currentService.
+# 1 after the selection of a service in the AoP publishes aop/currentService.
 CS_TOUCHED=0
 
 # app_state <state>: the test associated application starts or ends, in
@@ -189,18 +193,10 @@ app_state() {
 
 # cs_publish <sid>: publishes aop/currentService retained in place of the
 # platform (empty deletes the retained message; the broker delivers "" to the
-# subscribers, as in unsetCurrentService of aop-shell) and waits for tv3ws to
-# mirror the value in session:current-service-id, a sign that its service in
-# use (core.app.sid) changed.
+# subscribers, as in unsetCurrentService of aop-shell).
 cs_publish() {
-  local i
   if [ -n "$1" ]; then docker exec mqtt-broker mosquitto_pub -r -q 1 -t "$CS_TOPIC" -m "$1"
   else docker exec mqtt-broker mosquitto_pub -r -q 1 -t "$CS_TOPIC" -n; fi
-  for i in $(seq 1 40); do
-    [ "$(rc GET session:current-service-id)" = "$1" ] && return 0
-    sleep 0.25
-  done
-  return 1
 }
 
 # anunciados <id>...: waits up to 20 s for the services to be in the
@@ -233,22 +229,22 @@ restaura_redis() {
     [ "$(docker inspect -f '{{.State.Running}}' tv3ws 2>/dev/null)" = true ] \
       || { docker start tv3ws >/dev/null && echo "tv3ws religado"; }
   fi
-  # The retained aop/currentService before Redis: tv3ws rewrites
-  # session:current-service-id and the hash session:current-service when it
-  # gets it. The previous hash comes back through the function
-  # (tv30_session_service); without a previous hash, what tv3ws rewrote for the
-  # restored message stays.
+  # The retained aop/currentService first: the AoP, if running, rewrites the
+  # session when it gets it. Then the session of before, through the
+  # function: the previous hash, which also sets session:current-service-id,
+  # or only the id.
   if [ "$CS_TOUCHED" = 1 ]; then
-    if cs_publish "$ORIG_CS"; then echo "$CS_TOPIC retido restaurado ('$ORIG_CS')"
-    else echo "ATENCAO: $CS_TOPIC publicado ('$ORIG_CS'), mas o tv3ws nao o espelhou no Redis em 10 s"; fi
-    local k v hs=()
-    while IFS= read -r k && IFS= read -r v; do hs+=("$k" "$v"); done < <(printf '%s' "$ORIG_CS_HASH" | base64 -d)
-    if [ "${#hs[@]}" -gt 0 ]; then
-      fcall tv30_session_service "${hs[@]}" >/dev/null \
-        || echo "ATENCAO: o hash session:current-service de antes da suite nao passou no esquema (veja a auditoria)"
-    fi
+    cs_publish "$ORIG_CS" && echo "$CS_TOPIC retido restaurado ('$ORIG_CS')" \
+      || echo "ATENCAO: $CS_TOPIC de antes ('$ORIG_CS') nao foi publicado"
   fi
-  servico_corrente "$ORIG_SVC" || echo "ATENCAO: session:current-service-id de antes ('$ORIG_SVC') nao passou no esquema"
+  local k v hs=()
+  while IFS= read -r k && IFS= read -r v; do hs+=("$k" "$v"); done < <(printf '%s' "$ORIG_CS_HASH" | base64 -d)
+  if [ -n "$ORIG_SVC" ] && [ "${#hs[@]}" -gt 0 ]; then
+    fcall tv30_session_service "${hs[@]}" >/dev/null \
+      || echo "ATENCAO: o hash session:current-service de antes da suite nao passou no esquema (veja a auditoria)"
+  else
+    servico_corrente "$ORIG_SVC" || echo "ATENCAO: session:current-service-id de antes ('$ORIG_SVC') nao passou no esquema"
+  fi
   fcall tv30_origin_remove "$ASSOC" >/dev/null
   app_state ended >/dev/null 2>&1
   if [ -n "$ORIG_APP" ]; then
@@ -948,38 +944,29 @@ if [ -z "$H_EXT_FIXO" ]; then
 fi
 
 echo; echo "-- GET /tv3/current-service (C.6.3.1, Tabela C.8) e API-Version nos 100/101 (C.3.6.6) --"
-# Service in use of tv3ws = the last aop/currentService (core.app.sid); the
-# key session:current-service-id, which the edge reads, is only its mirror.
-# The test publishes the topic in place of the platform.
-CS_TOUCHED=1
-if cs_publish ""; then
-  expect_err "[44642] GET /tv3/current-service sem servico em uso" 300 tv3ws GET "$H_INT/tv3/current-service" "${TOK[@]}"
-  expect_api_version "[44642] 300 do tv3ws (sem Accept-Version)"
+# The service in use is the session the AoP writes (session:current-service
+# and session:current-service-id); the test writes it in place of the AoP.
+servico_corrente ""
+expect_err "[44642] GET /tv3/current-service sem servico em uso" 300 tv3ws GET "$H_INT/tv3/current-service" "${TOK[@]}"
+expect_api_version "[44642] 300 do tv3ws (sem Accept-Version)"
+CS_NAME="Teste $RUN"
+fcall tv30_session_service serviceContextId "$SVC_A" serviceName "$CS_NAME" serviceId 42 >/dev/null \
+  || die "nao consegui gravar a sessao do servico corrente pela funcao"
+req GET "$H_INT/tv3/current-service" "${TOK[@]}"
+why=""
+[ "$CE" = 0 ] || why="$why curl=$CE"
+[ "$ST" = 200 ] || why="$why status=$ST"
+[ "$(origin_of)" = tv3ws ] || why="$why origem=borda"
+# The three fields of Table C.8, from the session.
+body | grep -q "\"serviceContextId\":\"$SVC_A\"" || why="$why serviceContextId-diferente-de-$SVC_A"
+body | grep -q "\"serviceName\":\"$CS_NAME\"" || why="$why serviceName-diferente-de-$CS_NAME"
+body | grep -Eq '"serviceId":42[,}]' || why="$why serviceId-diferente-de-42"
+if [ -z "$why" ]; then
+  pass "[44642] GET /tv3/current-service com servico em uso -> 200 do tv3ws com os campos da sessao $(short)"
 else
-  fail "aop/currentService vazio publicado, mas o tv3ws nao o espelhou em session:current-service-id (300 nao testado)"
+  fail "[44642] GET /tv3/current-service com servico em uso -> esperado 200 do tv3ws com serviceContextId, serviceName e serviceId da sessao:$why corpo=$(short)"
 fi
-if cs_publish "$SVC_A"; then
-  req GET "$H_INT/tv3/current-service" "${TOK[@]}"
-  why=""
-  [ "$CE" = 0 ] || why="$why curl=$CE"
-  [ "$ST" = 200 ] || why="$why status=$ST"
-  [ "$(origin_of)" = tv3ws ] || why="$why origem=borda"
-  # The serviceContextId is the globalServiceId of the service in use.
-  body | grep -q "\"serviceContextId\":\"$SVC_A\"" || why="$why serviceContextId-diferente-de-$SVC_A"
-  # "serviceId" as an integer (Table C.8), or omitted when the testbed does
-  # not know it (no SLT; tv3ws would have it only from aop/services, which
-  # nobody publishes).
-  if body | grep -q '"serviceId":'; then
-    body | grep -Eq '"serviceId":[0-9]+[,}]' || why="$why serviceId-nao-inteiro"
-  fi
-  if [ -z "$why" ]; then
-    pass "[44642] GET /tv3/current-service com servico em uso -> 200 do tv3ws, serviceId $(body | grep -q '"serviceId":' && echo inteiro || echo omitido) $(short)"
-  else
-    fail "[44642] GET /tv3/current-service com servico em uso -> esperado 200 do tv3ws com serviceId inteiro ou omitido:$why corpo=$(short)"
-  fi
-else
-  fail "aop/currentService=$SVC_A publicado, mas o tv3ws nao o espelhou em session:current-service-id (200 nao testado)"
-fi
+servico_corrente "$SVC_A"
 # The edge negotiates the version also on the routes it passes on, by the
 # versions of the route in routes.json.
 expect_err "[44642] GET /tv3/current-service com Accept-Version 3.0 (fora do conjunto)" 100 borda GET "$H_INT/tv3/current-service" "${TOK[@]}" -H 'Accept-Version: 3.0'
@@ -1195,6 +1182,7 @@ echo; echo "-- associado de verdade: app do bcast-sim aberta na origem propria -
 # session:current-service-id back to SVC_A right after.
 SID_1002=${APP_SID:-urn:sbtvd:tv3.0:service:1002}
 if curl -s -m 5 -o /dev/null "$AOP/appcat"; then
+  CS_TOUCHED=1
   curl -s -m 5 -o /dev/null "$AOP/appcat/select?id=$SID_1002"
   APP_ORIGIN=""
   # The entry point passes in the carousel every 10 s.
