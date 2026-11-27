@@ -268,7 +268,7 @@
   status: implemented
   box: webservices
   group: tv3ws-infrastructure
-  note: SSDP servido pela borda.
+  note: Anunciador SSDP no host, iniciado pelo ./tv30 up, nos grupos IPv4 e IPv6 com LOCATION em IPv4; o /manifest é respondido pela borda.
 - id: tv3ws-versioning
   nature: requisito transversal
   sections: 10.5, C.3.6, C.3.6.7
@@ -347,7 +347,7 @@
   status: partial
   box: webservices
   group: tv3ws-dtv-context
-  note: Sem serviceName nem serviceId (não há SLT); o erro 302 não é emitido.
+  note: O erro 302 não é emitido.
 - id: tv3ws-list-service
   nature: API
   sections: C.6.3.2
@@ -1317,14 +1317,14 @@
 - id: ginga-html5-network-cors
   nature: requisito transversal
   sections: B.6.2
-  status: partial
+  status: implemented
   box: ginga-html5
   parent: ginga-html5-network
-  note: CORS declarado na borda dos WebServices; a política de B.6.2 não está declarada para a plataforma.
+  note: 'Objetos de radiodifusão com Access-Control-Allow-Origin: * e pré-verificação; banda larga com o CORS do servidor.'
 - id: ginga-html5-network-caching
   nature: requisito transversal
   sections: B.6.3
-  status: partial
+  status: implemented
   box: ginga-html5
   parent: ginga-html5-network
-  note: Os proxies repassam os cabeçalhos de cache da origem; política de B.6.3 não declarada.
+  note: Revalidação por Last-Modified na radiodifusão; na banda larga, o pedido condicional vai ao servidor.
