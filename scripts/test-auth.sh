@@ -873,7 +873,7 @@ fi
 
 # ================================================================= ENFORCE ===
 # The /manifest exposes to the browser its six own headers
-# (Access-Control-Expose-Headers of tv3ws, tv3ws/src/manifest.ts). The edge
+# (Access-Control-Expose-Headers of the edge, plugin/manifest.go). The edge
 # plugin sends another line of the same header (Content-Length,
 # X-Tv30-Auth-Warn) without overwriting: both apply, so the case joins them.
 req GET "$H_INT/manifest" -H "Origin: $OTHER_ORIGIN"

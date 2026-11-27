@@ -64,9 +64,8 @@ services:
       # TV30_TLS_DIR (tv3ws/src/tls.ts).
       - path: ./tv3ws/.env
         required: false
-      # Root .env, which prevails over tv3ws/.env: it carries
-      # SSDP_ADVERTISE_HOST, EDGE_HTTP_PORT, EDGE_HTTPS_PORT and the other keys
-      # of the root .env. Not in environment on purpose: there, even an empty
+      # Root .env, which prevails over tv3ws/.env: it carries the keys of the
+      # root .env. Not in environment on purpose: there, even an empty
       # value would override the one of tv3ws/.env. A value only exported in the
       # shell does not arrive through here.
       - path: ./.env

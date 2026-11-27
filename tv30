@@ -37,11 +37,11 @@ SSDP_KEYS="SSDP_ENABLED SSDP_ADVERTISE_HOST SSDP_INTERFACE EDGE_HTTP_PORT EDGE_H
 info() { echo "[tv30] $*"; }
 die()  { echo "[tv30] ERRO: $*" >&2; exit 1; }
 
-# Value of KEY in the environment files (tv3ws/.env, then the root .env, as
-# in the compose); the shell prevails.
+# Value of KEY in the root .env, which the edge also reads; the shell
+# prevails.
 env_value() {
   local key=$1 f line val=""
-  for f in "$ROOT/tv3ws/.env" "$ROOT/.env"; do
+  for f in "$ROOT/.env"; do
     [ -r "$f" ] || continue
     while IFS= read -r line || [ -n "$line" ]; do
       line=${line%$'\r'}

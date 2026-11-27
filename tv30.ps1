@@ -44,11 +44,11 @@ function DockerPath([string]$p) {
     return $p
 }
 
-# Value of the key in the environment files (tv3ws/.env, then the root .env,
-# as in the compose); the process environment prevails.
+# Value of the key in the root .env, which the edge also reads; the process
+# environment prevails.
 function EnvValue([string]$Key) {
     $val = ''
-    foreach ($f in @((Join-Path (Join-Path $Root 'tv3ws') '.env'), (Join-Path $Root '.env'))) {
+    foreach ($f in @((Join-Path $Root '.env'))) {
         if (-not (Test-Path $f)) { continue }
         foreach ($line in Get-Content $f) {
             if ($line.StartsWith("$Key=")) { $val = $line.Substring($Key.Length + 1).Trim("`r") }
