@@ -108,6 +108,8 @@ aparelho ainda chega ao receptor pelo IP: `http://<IP>:44642/manifest`.
 | `o anunciante SSDP saiu logo depois de subir`, e o log mostra `FALHA em ...` | Configuração inválida: `EDGE_HTTP_PORT` ou `EDGE_HTTPS_PORT`, `SSDP_INTERFACE` inexistente ou de loopback, `SSDP_ADVERTISE_HOST` vazio, ou a UDP 1900 presa | Corrija o `.env` e rode `./tv30 up` de novo |
 | macOS: o log mostra `no route to host` | O terminal não tem a permissão de Rede Local | Ajustes > Privacidade e Segurança > Rede Local, e `./tv30 up` de novo |
 | Windows: outro aparelho não recebe o anúncio | O Windows Defender não liberou o anunciante, ou a rede está como Pública | Libere em "redes privadas", com a rede como Privada |
+| `/manifest` responde `{"error":200}` com `platform:capabilities sem manufacturer` (ou `model`, `friendlyName`) | O `aop-cc` ainda não gravou as capacidades da plataforma, não está de pé, ou o Redis foi limpo depois da partida dele | `docker compose ps aop-cc`; se ele não sobe, o log diz qual variável de capacidade está fora do formato. Com ele de pé, `docker compose restart aop-cc` regrava a chave |
+| `aop-cc` não sobe, com `BRAND_NAME is required` ou `<VARIÁVEL> must be ...` no log | Uma variável de capacidade da plataforma vazia ou fora do formato no `.env` | Corrija a variável (os formatos estão no `.env.example`) e suba de novo |
 | `AVISO sem rede para o anuncio` | Sem rede na interface da rota padrão | Nada: o anunciante volta a anunciar quando a rede volta |
 | `SSDP_ENABLED=false: anunciante nao sobe` | `SSDP_ENABLED=false` no `.env` ou no shell | Tire a variável |
 | A descoberta parou com a stack de pé | O anunciante saiu, e nada o reinicia ([defeito conhecido](#defeitos-conhecidos)) | `./tv30 status`; `./tv30 up` o sobe de novo |

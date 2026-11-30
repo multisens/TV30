@@ -85,6 +85,17 @@ export const redisKeys: NameTree = {
                 + 'cada lançamento e apagada no fim; ausente, a Bootstrap Application ou nenhum serviço.',
         }),
         family({
+            name: 'platform:capabilities',
+            type: 'HASH',
+            writer: '<code>aop-cc</code>, na partida e a cada mudança da memória',
+            reader: 'borda, nos cabeçalhos <code>Device-*</code> do <code>/manifest</code>',
+            functions: ['tv30_platform_capabilities'],
+            holds: 'As capacidades e atributos da plataforma (7.7): as linhas com nome da Tabela 2 e, da '
+                + 'Tabela 3, a rede e o nome amigável, da configuração do <code>aop-cc</code>, e a memória '
+                + 'não volátil disponível no contexto de serviço corrente, em MB. Atributo sem valor fica '
+                + 'de fora.',
+        }),
+        family({
             name: 'app:contexts:{serviceContextId}',
             type: 'HASH',
             writer: '<code>aop-cc</code>, da BALD de cada serviço',

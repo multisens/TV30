@@ -12,6 +12,9 @@ O `aop-cc` é o lado do receptor da camada de transporte. Ele faz quatro coisas:
   teria entregado, e serve cada aplicação de emissora na origem dela.
 - **Cache de aplicações.** Guarda no Redis os arquivos das aplicações `STORED_*`.
 - **Gerente de ciclo de vida.** Decide, pela BALD, que aplicação fica na camada de gráficos.
+- **Capacidades da plataforma.** Grava no Redis os atributos da 7.7 que a configuração dá e a
+  memória não volátil disponível no contexto de serviço corrente, calculada da quota e do uso do
+  cache; o `/manifest` da borda tira dali os cabeçalhos `Device-*`.
 
 Como as quatro partes se encadeiam, com o carrossel e o ciclo de vida para experimentar, está em
 [Camada de transporte simulada](../camada-de-transporte/). Quais peças da norma estão
@@ -70,7 +73,7 @@ diz se a aplicação está completa, e `GET /app/<appContextId>/<caminho>` devol
 |---|---|---|
 | HTTP | a sinalização e os arquivos do `bcast-sim`; o servidor de cada aplicação de banda larga | a comporta, ao navegador e ao reprodutor de vídeo |
 | mensageria | a sintonia; a LLS, a SLS e o descritor de emissão de cada serviço; os eventos de objeto; o pedido de encerramento da aplicação | a LLS, a SLS, o descritor de emissão e a marca de varredura; os eventos de objeto; o estado da aplicação, a aplicação da camada de gráficos e as aplicações `PRESENT` |
-| armazenamento | os arquivos do cache | a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*`; o `appContextId` de cada `appId` e os arquivos de cada contexto de cada serviço, em `app:contexts:*` e `app:files:*` |
+| armazenamento | os arquivos do cache | a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*`; o `appContextId` de cada `appId` e os arquivos de cada contexto de cada serviço, em `app:contexts:*` e `app:files:*`; as capacidades da plataforma, em `platform:capabilities` |
 
 Toda escrita no Redis passa pelas funções da biblioteca `tv30`, que conferem o esquema. Os tópicos
 estão em [Mensageria (MQTT)](../mensageria/#os-tópicos), e as famílias de chave, em
@@ -142,6 +145,19 @@ As variáveis de ambiente, conferidas na partida:
 | `CACHE_QUOTA_BYTES` | A quota do cache por contexto de serviço DTV (padrão 112000000) |
 | `CACHE_TOTAL_BYTES` | O total do cache (padrão 500000000) |
 | `LOG_LEVEL` | `ERROR`, `INFO` (padrão) ou `DEBUG` |
+| `BRAND_NAME`, `MODEL`, `FRIENDLY_NAME` | Os atributos `manufacturer`, `model` e `friendlyName` (Tabelas 2 e 3), obrigatórios; o compose dá `GenericBrand`, `GenericModel` e `TV 3.0 Receiver` |
+| `OPERATING_SYSTEM`, `OPERATING_SYSTEM_VERSION`, `VERSION_PRP`, `VERSION_TV30_AOP` | Os atributos de mesmo nome da Tabela 2, em texto |
+| `RECEIVER_UUID` | `receiverUUID`, UUID da IETF RFC 9562 em minúsculas |
+| `PHYSICAL_SCREEN_SIZE`, `SCREEN_GRAPHIC_SIZE`, `SCREEN_SIZE` | Os tamanhos da Tabela 2, como `<largura>x<altura>`: o físico em mm, os outros em px |
+| `VIDEO_REFRESH_RATE` | `videoRefreshRate`, inteiro em Hz |
+| `INPUT_DEVICES` | `inputDevices`, lista separada por vírgulas |
+| `RECEIVER_PROFILE` | `receiverProfile`, um dos valores da Tabela 2 |
+| `HAS_INTERNET_CONNECTIVITY`, `HAS_NETWORK_CONNECTIVITY`, `INTERFACE_NETWORK_CONNECTIVITY`, `INTERFACE_INTERNET_CONNECTIVITY` | A rede da Tabela 3, `true` ou `false` |
+| `INTERFACE_TYPE` | `interfaceType`, `wired` ou `wireless` |
+
+Um atributo sem valor fica fora de `platform:capabilities`; um valor fora do formato impede a
+partida. As linhas da Tabela 2 sem nome de atributo na norma (codecs, DRM, HDR, formatos de legenda,
+de língua de sinais e de streaming) não são gravadas.
 
 Os pacotes do código:
 
@@ -150,6 +166,7 @@ Os pacotes do código:
 | `internal/lls` | A varredura de `<sinalização>/lls`: um tópico por tabela da LLS e a marca de varredura |
 | `internal/sls` | O pacote SLS (`multipart/related`): o envelope primeiro, um tópico por fragmento |
 | `internal/acquisition` | O ciclo: a varredura, depois o descritor de emissão e a SLS de cada serviço |
+| `internal/capabilities` | As capacidades da plataforma: os atributos configurados e a memória do contexto de serviço corrente, regravados na partida e a cada mudança do cache ou da sintonia |
 | `internal/appsignaling` | Da SLT, da BALD e da S-TSID de cada serviço, `app:contexts` e `app:files` por `globalServiceId`, limpos na partida |
 | `internal/proxy` | A comporta: a família de serviço, a de aplicação e os eventos de objeto |
 | `internal/carousel` | A S-TSID e o descritor juntos: passagens, vencimento, templates, USBD, pacote de entrada |

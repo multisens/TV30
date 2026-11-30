@@ -75,6 +75,7 @@ As funções se chamam com `numkeys` 0: elas montam o nome da chave pelos argume
 | `tv30_current_app` | `[<campo> <valor> ...]`; nenhum, nenhuma aplicação em execução | `aop-cc` |
 | `tv30_cache_put` | `<appContextId> <serviceId> <caminho> <metadados JSON> <ms> <quota> <total> <corpo>` | `aop-cc` |
 | `tv30_cache_touch`, `tv30_cache_remove`, `tv30_cache_clear_before` | `<appContextId> <ms>`, `<appContextId>`, `<appContextId> <ms>` | `aop-cc` |
+| `tv30_platform_capabilities` | `<campo> <valor> ...`, o registro inteiro | `aop-cc` |
 | `tv30_app_contexts`, `tv30_app_files`, `tv30_app_signaling_clear` | `<serviceContextId> [<appId> <appContextId> ...]`, `<serviceContextId> [<appContextId> <lista JSON> ...]`, nada | `aop-cc` |
 | `tv30_announced_services` | `[<serviço> ...]`; nenhum, nenhum serviço | casca |
 | `tv30_bind_register`, `tv30_bind_remove` | `<serviceId> <entrada JSON>` | borda |

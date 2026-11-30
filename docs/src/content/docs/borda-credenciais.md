@@ -24,7 +24,8 @@ borda é o que permite isso sem que o cliente perceba:
 
 Cada rota vai ao serviço que ela declara, o `tv3ws` por padrão, ou é respondida pela própria borda: o
 registro, a listagem e a remoção de bind-context (C.6.8), a descrição das APIs (C.6.7.8, C.6.7.9) e o
-`/manifest` da descoberta (C.3.4).
+`/manifest` da descoberta (C.3.4). Os cabeçalhos `Device-*` do `/manifest` vêm das capacidades da
+plataforma que o `aop-cc` grava no Redis; sem um deles, o `/manifest` responde erro 200.
 
 ## As duas superfícies
 
