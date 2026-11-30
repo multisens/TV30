@@ -233,6 +233,20 @@ export const redisKeys: NameTree = {
                 + '<code>{alg, key, registeredAt}</code>. Qualquer uma valida o bind-token do serviço.',
         }),
         family({
+            name: 'remote-device:{handle}',
+            type: 'HASH',
+            writer: '<code>tv3ws</code>',
+            reader: NONE,
+            functions: [
+                'tv30_remote_device_write',
+                'tv30_remote_device_remove',
+                'tv30_remote_devices_clear',
+            ],
+            holds: 'Os registros de dispositivo remoto da versão 2.0, com a classe, os tipos, a '
+                + '<code>url</code> e quem registrou, regravados a cada mudança e limpos na partida do '
+                + '<code>tv3ws</code>.',
+        }),
+        family({
             name: 'v100.0:remote-device:{handle}',
             type: 'HASH',
             writer: '<code>tv3ws</code>',
@@ -244,32 +258,6 @@ export const redisKeys: NameTree = {
             ],
             holds: 'Os registros de dispositivo remoto da versão 100.0, regravados a cada mudança e '
                 + 'limpos na partida do <code>tv3ws</code>.',
-        }),
-        family({
-            name: 'remote-devices:index',
-            type: 'SET',
-            writer: '<code>tv3ws</code>',
-            reader: '<code>tv3ws</code>, na limpeza da partida',
-            functions: [],
-            holds: 'Os <em>handles</em> dos dispositivos remotos da versão 2.0, espelho do que o '
-                + '<code>tv3ws</code> guarda em memória.',
-        }),
-        family({
-            name: 'remote-devices:class:{classe}',
-            type: 'SET',
-            writer: '<code>tv3ws</code>',
-            reader: '<code>tv3ws</code>, na limpeza da partida',
-            functions: [],
-            holds: 'Os <em>handles</em> dos dispositivos remotos da versão 2.0 numa classe.',
-        }),
-        family({
-            name: 'remote-device:{handle}',
-            type: 'HASH',
-            writer: '<code>tv3ws</code>',
-            reader: '<code>tv3ws</code>, na limpeza da partida',
-            functions: [],
-            holds: 'A classe, os tipos, a <code>url</code> e quem registrou um dispositivo remoto da '
-                + 'versão 2.0.',
         }),
         family({
             name: 'seed:done',
