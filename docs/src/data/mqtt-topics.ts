@@ -261,7 +261,7 @@ export const mqttTopics: NameTree = {
         topic({
             name: 'tlm/sls/<serviceId>/stsid',
             publisher: CC,
-            subscriber: '<code>aop-cc</code>, <code>tv3ws</code>',
+            subscriber: '<code>aop-cc</code>',
             retained: 'sim',
             schema: true,
             carries: 'A S-TSID do serviço: os fluxos e os arquivos do carrossel, com o '
@@ -278,7 +278,7 @@ export const mqttTopics: NameTree = {
         topic({
             name: 'tlm/sls/<serviceId>/bald',
             publisher: CC,
-            subscriber: '<code>aop-cc</code>, <code>tv3ws</code>',
+            subscriber: '<code>aop-cc</code>',
             retained: 'sim',
             schema: true,
             carries: 'A BALD do serviço: as aplicações de emissora, com o <code>controlCode</code> e os '
@@ -304,7 +304,7 @@ export const mqttTopics: NameTree = {
         topic({
             name: 'tlm/tuned',
             publisher: 'casca',
-            subscriber: '<code>aop-cc</code>, <code>tv3ws</code>',
+            subscriber: '<code>aop-cc</code>',
             retained: 'sim',
             schema: true,
             carries: '<code>{serviceId, rfChannelId, tunedAt}</code>: o serviço sintonizado ao abrir a '

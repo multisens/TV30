@@ -85,6 +85,25 @@ export const redisKeys: NameTree = {
                 + 'cada lançamento e apagada no fim; ausente, a Bootstrap Application ou nenhum serviço.',
         }),
         family({
+            name: 'app:contexts:{serviceContextId}',
+            type: 'HASH',
+            writer: '<code>aop-cc</code>, da BALD de cada serviço',
+            reader: '<code>tv3ws</code>, no acesso aos arquivos da aplicação (C.6.4.7)',
+            functions: ['tv30_app_contexts', 'tv30_app_signaling_clear'],
+            holds: 'O <code>appContextId</code> de cada <code>appId</code> da BALD do serviço, '
+                + 'regravado a cada versão nova da BALD e limpo na partida do <code>aop-cc</code>.',
+        }),
+        family({
+            name: 'app:files:{serviceContextId}',
+            type: 'HASH',
+            writer: '<code>aop-cc</code>, da S-TSID de cada serviço',
+            reader: '<code>tv3ws</code>, no acesso aos arquivos da aplicação (C.6.4.7)',
+            functions: ['tv30_app_files', 'tv30_app_signaling_clear'],
+            holds: 'Os arquivos de cada <code>appContextId</code> na S-TSID do serviço: uma lista JSON '
+                + 'de <code>{location, contentType, transferLength}</code>, regravada a cada versão nova da '
+                + 'S-TSID e limpa na partida do <code>aop-cc</code>.',
+        }),
+        family({
             name: 'app:doc-nodes:{serviceContextId}',
             type: 'HASH',
             writer: 'o formatador Ginga-NCL, que não existe no testbed',

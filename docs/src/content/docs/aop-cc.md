@@ -6,6 +6,8 @@ description: O componente aop-cc, o núcleo comum da plataforma - a aquisição 
 O `aop-cc` é o lado do receptor da camada de transporte. Ele faz quatro coisas:
 
 - **Aquisição.** Busca no `bcast-sim` a LLS e a SLS de cada serviço e as distribui na mensageria.
+  Da BALD e da S-TSID de cada serviço, grava no Redis o que o `tv3ws` consulta no acesso aos arquivos
+  da aplicação (C.6.4.7): o `appContextId` de cada `appId` e os arquivos de cada contexto.
 - **Comporta.** Entrega os objetos de radiodifusão do serviço sintonizado só quando o carrossel os
   teria entregado, e serve cada aplicação de emissora na origem dela.
 - **Cache de aplicações.** Guarda no Redis os arquivos das aplicações `STORED_*`.
@@ -68,7 +70,7 @@ diz se a aplicação está completa, e `GET /app/<appContextId>/<caminho>` devol
 |---|---|---|
 | HTTP | a sinalização e os arquivos do `bcast-sim`; o servidor de cada aplicação de banda larga | a comporta, ao navegador e ao reprodutor de vídeo |
 | mensageria | a sintonia; a LLS, a SLS e o descritor de emissão de cada serviço; os eventos de objeto; o pedido de encerramento da aplicação | a LLS, a SLS, o descritor de emissão e a marca de varredura; os eventos de objeto; o estado da aplicação, a aplicação da camada de gráficos e as aplicações `PRESENT` |
-| armazenamento | os arquivos do cache | a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*` |
+| armazenamento | os arquivos do cache | a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*`; o `appContextId` de cada `appId` e os arquivos de cada contexto de cada serviço, em `app:contexts:*` e `app:files:*` |
 
 Toda escrita no Redis passa pelas funções da biblioteca `tv30`, que conferem o esquema. Os tópicos
 estão em [Mensageria (MQTT)](../mensageria/#os-tópicos), e as famílias de chave, em
@@ -148,6 +150,7 @@ Os pacotes do código:
 | `internal/lls` | A varredura de `<sinalização>/lls`: um tópico por tabela da LLS e a marca de varredura |
 | `internal/sls` | O pacote SLS (`multipart/related`): o envelope primeiro, um tópico por fragmento |
 | `internal/acquisition` | O ciclo: a varredura, depois o descritor de emissão e a SLS de cada serviço |
+| `internal/appsignaling` | Da SLT, da BALD e da S-TSID de cada serviço, `app:contexts` e `app:files` por `globalServiceId`, limpos na partida |
 | `internal/proxy` | A comporta: a família de serviço, a de aplicação e os eventos de objeto |
 | `internal/carousel` | A S-TSID e o descritor juntos: passagens, vencimento, templates, USBD, pacote de entrada |
 | `internal/cache` | O cache de aplicações: admissão, remoção e rotas de leitura |
