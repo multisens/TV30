@@ -193,3 +193,23 @@ services:
       bcast-sim:
         condition: service_started
     restart: unless-stopped
+
+  # A simulated local renderer of sensory effects, with no physical device,
+  # registered with the sensory effect manager of aop-cc on the broker. Each
+  # RENDERER_TYPES item is <type of Table C.81>:<location>:<preparation ms>.
+  sensory-effect-renderer-sim:
+    profiles: ["linux"]
+    image: ${DOCKERHUB_NS:-tv30}/tv30-aop-cc:${IMAGE_TAG:-dev}
+    build:
+      context: ./aop-cc
+    container_name: sensory-effect-renderer-sim
+    networks: [ginga_net]
+    command: ["sensory-effect-renderer-sim"]
+    environment:
+      MQTT_HOST: mqtt-broker
+      DRIVER_ID: simulated-1
+      RENDERER_TYPES: ${RENDERER_TYPES:-LightType:center:500,WindType:front:1000}
+    depends_on:
+      mqtt-broker:
+        condition: service_started
+    restart: unless-stopped
