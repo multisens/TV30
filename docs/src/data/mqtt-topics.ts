@@ -216,13 +216,86 @@ export const mqttTopics: NameTree = {
             carries: 'O estado dos nós do documento da aplicação, trocado com os dispositivos remotos.',
         }),
         topic({
-            name: 'aop/devices/<classe>',
+            name: 'aop/remote-devices/sensory-effect/registry',
             publisher: '<code>tv3ws</code>',
-            subscriber: NONE,
+            subscriber: CC,
+            retained: 'não',
+            schema: true,
+            carries: 'A mudança de um registro da classe <code>sensory-effect</code>, nas versões 2.0 e '
+                + '100.0: <code>registered</code>, <code>updated</code> ou <code>cancelled</code>, com o '
+                + '<code>handle</code> e se o WebSocket do dispositivo está conectado; <code>cleared</code>, '
+                + 'na partida do <code>tv3ws</code>. O registro é lido no Redis.',
+        }),
+        topic({
+            name: 'aop/remote-devices/sensory-effect/<handle>/from-device',
+            publisher: '<code>tv3ws</code>',
+            subscriber: CC,
+            retained: 'não',
+            schema: true,
+            carries: 'O que o dispositivo mandou pelo WebSocket, repassado como veio: as capacidades '
+                + '(Tabela A.44) e as transições (Tabela A.33).',
+        }),
+        topic({
+            name: 'aop/remote-devices/sensory-effect/<handle>/to-device',
+            publisher: CC,
+            subscriber: '<code>tv3ws</code>',
+            retained: 'não',
+            schema: true,
+            carries: 'O que vai ao dispositivo pelo WebSocket: o pedido de capacidades (Tabela A.43) e os '
+                + 'comandos.',
+        }),
+        topic({
+            name: 'aop/sensory-effect-renderers/<driverId>/registration',
+            publisher: 'o renderizador local (<code>sensory-effect-renderer-sim</code>)',
+            subscriber: CC,
             retained: 'sim',
-            schema: false,
-            carries: 'Os <em>handles</em> dos dispositivos remotos registrados na classe, regravados a '
-                + 'cada registro e remoção. Vazio quando a classe fica sem dispositivo.',
+            schema: true,
+            carries: 'O registro do renderizador local: os tipos e, de cada um, as capacidades. Vazio, '
+                + 'também como última vontade do renderizador: o registro saiu.',
+        }),
+        topic({
+            name: 'aop/sensory-effect-renderers/<driverId>/command',
+            publisher: CC,
+            subscriber: 'o renderizador local',
+            retained: 'não',
+            schema: true,
+            carries: 'O comando ao renderizador local, no vocabulário da Tabela C.83, com o '
+                + '<code>nodeId</code> do efeito.',
+        }),
+        topic({
+            name: 'aop/sensory-effect-renderers/<driverId>/events',
+            publisher: 'o renderizador local',
+            subscriber: CC,
+            retained: 'não',
+            schema: true,
+            carries: 'As transições do renderizador local (Tabela A.33), com o <code>nodeId</code> do '
+                + 'comando.',
+        }),
+        topic({
+            name: 'aop/sensory-effect-manager/renderers',
+            publisher: CC,
+            subscriber: NONE,
+            retained: 'não',
+            schema: true,
+            carries: 'A mudança do registro de renderizadores: <code>added</code>, <code>updated</code> ou '
+                + '<code>removed</code>, com o <code>rendererId</code>.',
+        }),
+        topic({
+            name: 'aop/sensory-effect-manager/renderers/<rendererId>/command',
+            publisher: '<code>tv3ws</code>',
+            subscriber: CC,
+            retained: 'não',
+            schema: true,
+            carries: 'O pedido de controle da C.6.16.3, já validado, com um <code>requestId</code>.',
+        }),
+        topic({
+            name: 'aop/sensory-effect-manager/renderers/<rendererId>/result',
+            publisher: CC,
+            subscriber: '<code>tv3ws</code>',
+            retained: 'não',
+            schema: true,
+            carries: 'A resposta ao pedido: o renderizador depois da transição (Tabela C.82), ou '
+                + '<code>not-actuated</code>, que a C.6.16.3 responde com o erro 200.',
         }),
         topic({
             name: 'tlm/lls/<bsid>/slt',

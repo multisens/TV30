@@ -266,7 +266,7 @@ export const redisKeys: NameTree = {
             name: 'remote-device:{handle}',
             type: 'HASH',
             writer: '<code>tv3ws</code>',
-            reader: NONE,
+            reader: '<code>aop-cc</code>, nos registros da classe <code>sensory-effect</code>',
             functions: [
                 'tv30_remote_device_write',
                 'tv30_remote_device_remove',
@@ -277,10 +277,25 @@ export const redisKeys: NameTree = {
                 + '<code>tv3ws</code>.',
         }),
         family({
+            name: 'sensory-effect-renderer:{rendererId}',
+            type: 'HASH',
+            writer: '<code>aop-cc</code>',
+            reader: '<code>tv3ws</code>, nas APIs de efeitos sensoriais (C.6.16)',
+            functions: [
+                'tv30_sensory_effect_renderer_write',
+                'tv30_sensory_effect_renderer_remove',
+                'tv30_sensory_effect_renderers_clear',
+            ],
+            holds: 'Os renderizadores de efeitos sensoriais, um por chave: o local, pelo '
+                + '<code>driverId</code>, ou o remoto, pelo <code>handle</code> e pela versão do registro; '
+                + 'os tipos e as capacidades da Tabela C.81, com o estado. Regravados a cada mudança e '
+                + 'limpos na partida do <code>aop-cc</code>.',
+        }),
+        family({
             name: 'v100.0:remote-device:{handle}',
             type: 'HASH',
             writer: '<code>tv3ws</code>',
-            reader: NONE,
+            reader: '<code>aop-cc</code>, nos registros da classe <code>sensory-effect</code>',
             functions: [
                 'tv30_v100_remote_device_write',
                 'tv30_v100_remote_device_remove',
