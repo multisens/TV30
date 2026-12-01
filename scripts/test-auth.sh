@@ -1346,6 +1346,34 @@ expect_err "POST /tv3/xyz/users com bind-token valido (rota fora da norma)" 100 
 expect_err "POST /tv3/Current-Service/users (caixa trocada: nao casa com current-service)" 100 borda POST "$H_INT/tv3/Current-Service/users" "${TOK[@]}" -H "bind-token: $BT_HS256" -H 'Content-Type: application/json' -d '{}'
 
 echo
+echo "-- C.6.16 pela borda: registro e controle pelo gestor de efeitos sensoriais --"
+# The renderers come from the registry of aop-sensory-effect-manager; the
+# simulated local renderer of the compose, started on demand
+# (docker compose up -d sensory-effect-renderer-sim), answers the commands.
+req GET "$H_INT/tv3/sensory-effect-renderers" "${TOK[@]}"
+SE_ID=$(json_str id | head -1)
+SE_TYPE=$(body | sed -n 's/.*"supportedTypes":\["\([A-Za-z]*\)".*/\1/p' | head -1)
+if [ "$ST" = 200 ] && [ -n "$SE_ID" ] && [ -n "$SE_TYPE" ]; then
+  pass "C.6.16.1 com token: renderizador $SE_ID do registro do gestor ($SE_TYPE)"
+  SE_BODY="{\"effectType\":\"$SE_TYPE\",\"action\":\"prepare\"}"
+  req POST "$H_INT/tv3/sensory-effect-renderers/$SE_ID" "${TOK[@]}" -H "bind-token: $BT_HS256" -H 'Content-Type: application/json' -d "$SE_BODY"
+  if [ "$ST" = 200 ] && body | grep -q "\"effectType\":\"$SE_TYPE\"[^}]*\"state\":\"preparing\""; then
+    pass "C.6.16.3 prepare: o estado depois da operacao (preparing)"
+  else
+    fail "C.6.16.3 prepare -> status=$ST corpo=$(short)"
+  fi
+  SE_STOP="{\"effectType\":\"$SE_TYPE\",\"action\":\"stop\"}"
+  req POST "$H_INT/tv3/sensory-effect-renderers/$SE_ID" "${TOK[@]}" -H "bind-token: $BT_HS256" -H 'Content-Type: application/json' -d "$SE_STOP"
+  [ "$ST" = 200 ] && pass "C.6.16.3 stop -> 200" || fail "C.6.16.3 stop -> status=$ST corpo=$(short)"
+  expect_err "C.6.16.3 action abort (fora da Tabela C.83)" 101 tv3ws POST "$H_INT/tv3/sensory-effect-renderers/$SE_ID" "${TOK[@]}" -H "bind-token: $BT_HS256" -H 'Content-Type: application/json' -d "{\"effectType\":\"$SE_TYPE\",\"action\":\"abort\"}"
+  expect_err "C.6.16.3 sem action" 105 tv3ws POST "$H_INT/tv3/sensory-effect-renderers/$SE_ID" "${TOK[@]}" -H "bind-token: $BT_HS256" -H 'Content-Type: application/json' -d "{\"effectType\":\"$SE_TYPE\"}"
+else
+  info "C.6.16.1 sem renderizador (status $ST): suba o renderizador simulado (docker compose up -d sensory-effect-renderer-sim); controle nao conferido"
+fi
+expect_err "C.6.16.2 renderer-id sem renderizador" 101 tv3ws GET "$H_INT/tv3/sensory-effect-renderers/$(uuid)" "${TOK[@]}"
+expect_err "C.6.16.3 renderer-id sem renderizador" 101 tv3ws POST "$H_INT/tv3/sensory-effect-renderers/$(uuid)" "${TOK[@]}" -H "bind-token: $BT_HS256" -H 'Content-Type: application/json' -d '{"effectType":"LightType","action":"start"}'
+
+echo
 echo "-- sem servico DTV selecionado --"
 # 300 on the APIs whose table lists it (C.6.4.7, C.6.14.1 to C.6.14.6),
 # after the access token and before the bind-token; 108 on C.6.16.3, whose
