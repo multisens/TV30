@@ -125,12 +125,13 @@ A known problem lives in one of two places, by its kind:
 | Kind | Where | Example |
 |---|---|---|
 | A problem that stays, from the environment or the way of use, with a known solution | the *Solução de problemas* page of the site (`docs/src/content/docs/troubleshooting.md`) | a port held by another process, CRLF in shell scripts, WSL2 networking |
-| A defect of the testbed, to be fixed | an issue on GitHub, in the repository of the code that has it: the submodule, or `TV30` for the root and the site | a check the edge does not make, a timeout that never ends |
+| A defect of the testbed, to be fixed | an issue on GitHub, in the repository of the code that has it: the submodule, or `TV30` for the root and the site. A submodule whose repository has issues disabled has them in `TV30`, with the submodule name as the title prefix (`tv3ws: ...`) | a check the edge does not make, a timeout that never ends |
 
 - **A defect that affects users while open** also goes on the page, with the workaround and the
   link to the issue.
-- **The fix closes the issue and removes the page entry** in the same pull request. A behaviour
-  change that creates a lasting problem adds its entry to the page.
+- **The fix closes the issue and removes the page entry** in the same pull request; an issue in
+  another repository is closed as `multisens/<repo>#<n>`. A behaviour change that creates a
+  lasting problem adds its entry to the page.
 - **Before opening an issue,** search the page and the open and closed issues for the error
   message.
 
