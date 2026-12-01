@@ -111,7 +111,7 @@ módulo está no ar.
 
 | Módulo | Obrigatórias | Também no host |
 |---|---|---|
-| tv3ws | `MQTT_HOST`, `REDIS_HOST`, `JWT_SECRET`, `JWT_ISSUER`, `HTTP_PORT`, `HTTPS_PORT`, `WS_PORT_MIN`, `WS_PORT_MAX`, `LISTEN_ATTEMPTS`, `MAX_REGISTRATIONS`, `PING_INTERVAL_MS`, `OBJECT_PROXY_URL`, `APPS_DOMAIN` | `SERVER_URL`, sem a qual os endereços de dispositivo remoto saem com `undefined`. `WS_PORT_MIN` e `WS_PORT_MAX` na faixa 45000–45199, que não colide com as outras portas |
+| tv3ws | `MQTT_HOST`, `REDIS_HOST`, `REDIS_PORT`, `SERVER_URL`, `JWT_SECRET`, `JWT_ISSUER`, `HTTP_PORT`, `HTTPS_PORT`, `WS_PORT_MIN`, `WS_PORT_MAX`, `LISTEN_ATTEMPTS`, `MAX_REGISTRATIONS`, `PING_INTERVAL_MS`, `OBJECT_PROXY_URL`, `APPS_DOMAIN` | `WS_PORT_MIN` e `WS_PORT_MAX` na faixa 45000–45199, que não colide com as outras portas. `LOG_LEVEL` é opcional (`ERROR`, o padrão, `INFO` ou `DEBUG`); outro valor impede a partida |
 | aop-shell | `MQTT_HOST`, `REDIS_HOST` | `PORT` (8080) e `MQTT_WS_PORT`. `MQTT_HOST` é só o nome ou IP do broker, sem porta |
 
 Os dois módulos também leem um `.env` na própria pasta. A variável definida no shell vence.
