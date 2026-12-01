@@ -2,6 +2,8 @@
 #
 #   .\tv30.ps1 up   [compose up args]    compose up -d, then the announcer
 #   .\tv30.ps1 down [compose down args]  announcer (ssdp:byebye), then down
+#                                        of every profile, the on-demand
+#                                        services included
 #   .\tv30.ps1 status                    containers and announcer
 #   .\tv30.ps1 logs                      announcer log
 #
@@ -223,7 +225,12 @@ switch ($Cmd) {
     }
     'down' {
         SsdpStop
-        DockerCmd compose down @Rest
+        # Every profile of the compose, by name.
+        $Profiles = @()
+        foreach ($Name in (DockerCmd compose config --profiles)) {
+            $Profiles += @('--profile', $Name.Trim())
+        }
+        DockerCmd compose @Profiles down @Rest
     }
     'status' {
         DockerCmd compose ps
