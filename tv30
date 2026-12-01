@@ -3,6 +3,8 @@
 #
 #   ./tv30 up   [docker compose up args]    compose up -d, then the announcer
 #   ./tv30 down [docker compose down args]  announcer (ssdp:byebye), then down
+#                                           of every profile, the on-demand
+#                                           services included
 #   ./tv30 status                           containers and announcer
 #   ./tv30 logs                             announcer log (tail -f)
 #
@@ -166,7 +168,12 @@ case "$cmd" in
     ssdp_start ;;
   down)
     ssdp_stop
-    docker compose down "$@" ;;
+    # Every profile of the compose, by name.
+    profiles=()
+    for profile in $(docker compose config --profiles); do
+      profiles+=(--profile "$profile")
+    done
+    docker compose "${profiles[@]}" down "$@" ;;
   status)
     docker compose ps
     if running; then

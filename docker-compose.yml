@@ -195,10 +195,12 @@ services:
     restart: unless-stopped
 
   # A simulated local renderer of sensory effects, with no physical device,
-  # registered with the sensory effect manager of aop-cc on the broker. Each
+  # registered with the sensory effect manager of aop-cc on the broker; on
+  # demand, to try the sensory effects or as the start of a specific
+  # renderer: `docker compose up -d sensory-effect-renderer-sim`. Each
   # RENDERER_TYPES item is <type of Table C.81>:<location>:<preparation ms>.
   sensory-effect-renderer-sim:
-    profiles: ["linux"]
+    profiles: ["sensory-effects"]
     image: ${DOCKERHUB_NS:-tv30}/tv30-aop-cc:${IMAGE_TAG:-dev}
     build:
       context: ./aop-cc
