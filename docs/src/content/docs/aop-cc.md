@@ -1,9 +1,10 @@
 ---
 title: aop-cc
-description: O componente aop-cc, o núcleo comum da plataforma - a aquisição da sinalização, a comporta de objetos, o cache de aplicações e o gerente de ciclo de vida; como recebe as chamadas, o que troca com o resto do testbed e o que ele define onde a norma deixa em aberto.
+description: O componente aop-cc, o núcleo comum da plataforma - a aquisição da sinalização, a comporta de objetos, o cache de aplicações, o gerente de ciclo de vida, as capacidades da plataforma e o gestor de efeitos sensoriais; como recebe as chamadas, o que troca com o resto do testbed e o que ele define onde a norma deixa em aberto.
 ---
 
-O `aop-cc` é o lado do receptor da camada de transporte. Ele faz quatro coisas:
+O `aop-cc` é o lado do receptor da camada de transporte e reúne outros componentes do núcleo comum
+da plataforma:
 
 - **Aquisição.** Busca no `bcast-sim` a LLS e a SLS de cada serviço e as distribui na mensageria.
   Da BALD e da S-TSID de cada serviço, grava no Redis o que o `tv3ws` consulta no acesso aos arquivos
@@ -15,8 +16,14 @@ O `aop-cc` é o lado do receptor da camada de transporte. Ele faz quatro coisas:
 - **Capacidades da plataforma.** Grava no Redis os atributos da 7.7 que a configuração dá e a
   memória não volátil disponível no contexto de serviço corrente, calculada da quota e do uso do
   cache; o `/manifest` da borda tira dali os cabeçalhos `Device-*`.
+- **Gestor de efeitos sensoriais.** Mantém no Redis o registro dos renderizadores de efeitos
+  sensoriais, locais e remotos, que as APIs de efeitos sensoriais do `tv3ws` (C.6.16) leem, e leva a
+  cada renderizador o controle pedido por elas.
 
-Como as quatro partes se encadeiam, com o carrossel e o ciclo de vida para experimentar, está em
+A mesma imagem traz o `sensory-effect-renderer-sim`, um renderizador local simulado, que sobe sob
+demanda em container próprio ([Renderizador simulado](#renderizador-simulado)).
+
+Como a aquisição, a comporta, o cache e o ciclo de vida se encadeiam, para experimentar, está em
 [Camada de transporte simulada](../camada-de-transporte/). Quais peças da norma estão
 implementadas está no mapa de [Escopo, limites e decisões](../escopo/#o-escopo-no-mapa).
 
@@ -72,8 +79,8 @@ diz se a aplicação está completa, e `GET /app/<appContextId>/<caminho>` devol
 | Canal | Assina, lê ou busca | Publica, grava ou serve |
 |---|---|---|
 | HTTP | a sinalização e os arquivos do `bcast-sim`; o servidor de cada aplicação de banda larga | a comporta, ao navegador e ao reprodutor de vídeo |
-| mensageria | a sintonia; a LLS, a SLS e o descritor de emissão de cada serviço; os eventos de objeto; o pedido de encerramento da aplicação | a LLS, a SLS, o descritor de emissão e a marca de varredura; os eventos de objeto; o estado da aplicação, a aplicação da camada de gráficos e as aplicações `PRESENT` |
-| armazenamento | os arquivos do cache | a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*`; o `appContextId` de cada `appId` e os arquivos de cada contexto de cada serviço, em `app:contexts:*` e `app:files:*`; as capacidades da plataforma, em `platform:capabilities` |
+| mensageria | a sintonia; a LLS, a SLS e o descritor de emissão de cada serviço; os eventos de objeto; o pedido de encerramento da aplicação; os avisos de registro e as mensagens dos dispositivos da classe `sensory-effect`, repassados pelo `tv3ws`; o registro e as transições de cada renderizador local; os pedidos de controle da C.6.16.3 | a LLS, a SLS, o descritor de emissão e a marca de varredura; os eventos de objeto; o estado da aplicação, a aplicação da camada de gráficos e as aplicações `PRESENT`; os pedidos aos renderizadores e a resposta a cada pedido de controle; a mudança do registro de renderizadores |
+| armazenamento | os arquivos do cache; os registros de dispositivo remoto da classe `sensory-effect` | a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*`; o `appContextId` de cada `appId` e os arquivos de cada contexto de cada serviço, em `app:contexts:*` e `app:files:*`; as capacidades da plataforma, em `platform:capabilities`; os renderizadores, em `sensory-effect-renderer:*` |
 
 Toda escrita no Redis passa pelas funções da biblioteca `tv30`, que conferem o esquema. Os tópicos
 estão em [Mensageria (MQTT)](../mensageria/#os-tópicos), e as famílias de chave, em
@@ -122,6 +129,44 @@ Os valores padrão são os do perfil de receptor 4K@60.
 | Troca de aplicação | O fim da que sai é publicado antes do início da que entra |
 | Partida | Limpa `origins:associated` e `session:current-app` |
 | Tipo de aplicação | Só `TV30-Ginga-HTML5` é lançada |
+
+### Efeitos sensoriais
+
+| Caso | O que o gestor faz |
+|---|---|
+| Renderizador remoto | É o dispositivo da classe `sensory-effect` registrado pela C.6.15, na versão 2.0 ou na 100.0. Ao conectar, o gestor pede as capacidades de cada tipo (Tabela A.43) |
+| Renderizador local | É o que se registra em `aop/sensory-effect-renderers/<driverId>/registration`. Sai com o registro vazio, que é também a última vontade dele no broker |
+| Nomes de tipo | `SprayingType` e `FogType` (Tabela A.41) viram `SprayingEffect` e `FogEffect` (Tabela C.81) |
+| `preparationTime` | Chega em segundos do renderizador remoto (Tabela A.45) e é guardado em ms (Tabela C.81); o local já o informa em ms |
+| Estado | Começa em `stopped` e muda com as transições da Tabela A.33: na preparação, `starts` dá `preparing` e `stops` dá `prepared`; na apresentação, `starts` e `resumes` dão `playing`, `stops` e `aborts` dão `stopped`, e `pauses` dá `prepared`, porque a Tabela C.81 não tem estado de pausa. A ação `set` não muda o estado |
+| Comando | Vai ao renderizador no vocabulário da Tabela C.83, com um `nodeId` do efeito, mantido até o efeito parar. A primeira transição com esse `nodeId` responde o pedido |
+| Erro 200 | O pedido não recebe transição em 5 s, o renderizador remoto está desconectado ou outro pedido do mesmo efeito espera resposta |
+| Partida | Limpa o registro e recria os renderizadores remotos dos registros que o `tv3ws` guardou |
+| Outras capacidades | Só `location`, `preparationTime` e `state` são guardadas, as que a Tabela C.81 mostra |
+
+### Renderizador simulado
+
+O `sensory-effect-renderer-sim` simula um renderizador local, sem aparelho. Ele se registra no
+gestor, responde a cada comando com a transição que o comando dá e escreve no log o comando e as
+propriedades. O `prepare` dá `starts` da preparação e, passado o `preparationTime` do tipo, `stops`.
+
+Ele não sobe com o resto do testbed: fica no perfil `sensory-effects` do compose. Para experimentar
+os efeitos sensoriais, ou como ponto de partida de um renderizador próprio, que fala os mesmos
+tópicos:
+
+```bash
+docker compose up -d sensory-effect-renderer-sim
+docker compose logs -f sensory-effect-renderer-sim
+```
+
+O `./tv30 down` o derruba junto com os outros containers.
+
+| Variável | O que é |
+|---|---|
+| `MQTT_HOST` | O broker, `host` ou `host:porta` (porta padrão 1883) |
+| `DRIVER_ID` | O nome do renderizador nos tópicos, em minúsculas, dígitos e `-`; o compose dá `simulated-1` |
+| `RENDERER_TYPES` | Os tipos simulados, separados por vírgulas, cada um `<tipo da Tabela C.81>:<location>:<preparationTime em ms>`; o compose dá `LightType:center:500,WindType:front:1000`, e o `.env` da raiz pode trocá-los |
+| `LOG_LEVEL` | `ERROR`, `INFO` (padrão) ou `DEBUG` |
 
 ## Desenvolver e testar
 
@@ -172,6 +217,8 @@ Os pacotes do código:
 | `internal/carousel` | A S-TSID e o descritor juntos: passagens, vencimento, templates, USBD, pacote de entrada |
 | `internal/cache` | O cache de aplicações: admissão, remoção e rotas de leitura |
 | `internal/lifecycle` | O gerente de ciclo de vida: BALD, lançamento, encerramento, origem associada |
+| `internal/sensoryeffect` | O gestor de efeitos sensoriais: o registro de renderizadores, os caminhos remoto e local e o controle |
+| `internal/renderersim` | O renderizador local simulado, do comando `sensory-effect-renderer-sim` |
 | `internal/storage` | As escritas no Redis, só pelas funções da biblioteca `tv30` |
 | `internal/emission` | O descritor de emissão e a contagem das passagens do canal de sinalização |
 | `internal/retained` | A última versão publicada em cada tópico, em memória |

@@ -81,9 +81,9 @@
 - id: aop-sensory-effect-manager
   nature: componente
   sections: 7.8, 9.3, A.4.8, A.4.8.1
-  status: partial
+  status: implemented
   box: core-state
-  note: Só o caminho remoto, pelos dispositivos da classe sensory-effect; sem renderizador local e sem registro no armazenamento.
+  note: Registro de renderizadores no armazenamento, com o caminho local e o remoto; o uso pelo formatador NCL fica fora, com a execução de aplicações Ginga-NCL.
 - id: aop-interaction-manager
   nature: componente
   sections: '7.9'

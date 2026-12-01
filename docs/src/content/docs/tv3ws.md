@@ -56,11 +56,11 @@ norma estão em [Escopo, limites e decisões](../escopo/#onde-o-testbed-difere-d
 | atributos da emissora (C.6.14.5) | até 20 MB por perfil; quando algum valor muda, a TV mostra por 5 s "A emissora `<serviço>` atualizou os dados do perfil `<apelido>`", sem pedir confirmação |
 | avatar (C.6.14.6) | o `path` é o valor do campo `avatar` do perfil, como a C.6.14.2 o devolve |
 | dispositivos remotos (C.6.15) | cada registro abre um WebSocket numa porta da faixa 45000 a 45199; o ponto de entrada do dispositivo remoto sai em `wss://`, com o certificado do receptor |
-| efeitos sensoriais (C.6.16) | os renderizadores são os dispositivos remotos da classe `sensory-effect`; o valor das propriedades do comando não é conferido |
+| efeitos sensoriais (C.6.16) | os renderizadores vêm do registro do gestor de efeitos sensoriais, no `aop-cc`: os locais e os dispositivos remotos da classe `sensory-effect`; o controle vai ao gestor, e sem resposta dele em 7 s a API responde o erro 200; o valor das propriedades do comando não é conferido |
 
-Os efeitos sensoriais ainda não seguem o desenho do testbed, que prevê um registro único de
-renderizadores, com o renderizador local
-([Escopo, limites e decisões](../escopo/#no-escopo-e-ainda-não-implementado)).
+A mensagem de um dispositivo da classe `sensory-effect` vai ao gestor de efeitos sensoriais, pela
+mensageria, e também ao cliente local ligado a ele, se houver. Os casos do gestor estão em
+[aop-cc](../aop-cc/#efeitos-sensoriais).
 
 ## Dispositivo remoto e certificado
 

@@ -31,7 +31,7 @@ Sobem sete containers contínuos e quatro tarefas únicas. O `.env` da raiz prec
 | `edgegateway` | 44642 (HTTP), 44643 (HTTPS); documentação das rotas na 8085, em porta escolhida pelo Docker | a borda: confere as credenciais e encaminha ao `tv3ws` |
 | `tv3ws` | 45000 a 45199 (WebSockets dos dispositivos remotos) | os TV 3.0 WebServices; as portas das APIs ficam só na rede do Docker |
 | `aop-shell` | 8080 (`AOP_PUBLIC_PORT`) | a casca: a página da TV, as aplicações de emissora e o `/mqtt` da página |
-| `aop-cc` | 8081 (`OBJECT_PROXY_PUBLIC_PORT`) | o núcleo comum da plataforma: aquisição da sinalização, comporta de entrega de objeto, Application Context Cache e gerente de ciclo de vida das aplicações |
+| `aop-cc` | 8081 (`OBJECT_PROXY_PUBLIC_PORT`) | o núcleo comum da plataforma: aquisição da sinalização, comporta de entrega de objeto, Application Context Cache, gerente de ciclo de vida das aplicações, capacidades da plataforma e gestor de efeitos sensoriais |
 | `bcast-sim` | 8082 (`LIVE_PUBLIC_PORT`) | a emissora simulada: sinalização, arquivos dos serviços e fluxos ao vivo |
 | `mqtt-broker` | 1883; WebSocket na 9001, em porta escolhida pelo Docker (`MQTT_WS_PUBLISH` fixa) | o broker, com o validador de esquema |
 | `redis` | 6379, só em `127.0.0.1`; inspeção na 18081, em porta escolhida pelo Docker | o armazenamento |
@@ -40,6 +40,11 @@ Para saber a porta de host que o Docker escolheu, use `docker compose port <serv
 exemplo `docker compose port mqtt-broker 9001`. Como fixar ou trocar as portas está em
 [Instalação](../instalacao/#portas-e-endereços). O anunciante SSDP não é container: roda no computador, e o
 `./tv30 up` o sobe ([Descoberta na rede](../instalacao/#descoberta-na-rede)).
+
+O `sensory-effect-renderer-sim`, um renderizador local simulado de efeitos sensoriais, não sobe com
+os outros: fica no perfil `sensory-effects` e sobe sob demanda, para experimentar os efeitos sensoriais
+ou como ponto de partida de um renderizador próprio ([aop-cc](../aop-cc/#renderizador-simulado)). O
+`./tv30 down` o derruba junto com os outros.
 
 Se um processo de dentro da borda ou do Redis cai, o container inteiro cai, e o Docker o sobe de novo.
 
