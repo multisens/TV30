@@ -7,6 +7,8 @@ O `aop-cc` é o lado do receptor da camada de transporte e reúne outros compone
 da plataforma:
 
 - **Aquisição.** Busca no `bcast-sim` a LLS e a SLS de cada serviço e as distribui na mensageria.
+  Da SLT e da BAMT, a cada varredura, calcula o Application Catalog (8.2) e o grava no Redis, com a
+  ordem e o agrupamento dos cartões, que a casca só mostra.
   Da BALD e da S-TSID de cada serviço, grava no Redis o que o `tv3ws` consulta no acesso aos arquivos
   da aplicação (C.6.4.7): o `appContextId` de cada `appId` e os arquivos de cada contexto.
 - **Comporta.** Entrega os objetos de radiodifusão do serviço sintonizado só quando o carrossel os
@@ -79,8 +81,8 @@ diz se a aplicação está completa, e `GET /app/<appContextId>/<caminho>` devol
 | Canal | Assina, lê ou busca | Publica, grava ou serve |
 |---|---|---|
 | HTTP | a sinalização e os arquivos do `bcast-sim`; o servidor de cada aplicação de banda larga | a comporta, ao navegador e ao reprodutor de vídeo |
-| mensageria | a sintonia; a LLS, a SLS e o descritor de emissão de cada serviço; os eventos de objeto; o pedido de encerramento da aplicação; os avisos de registro e as mensagens dos dispositivos da classe `sensory-effect`, repassados pelo `tv3ws`; o registro e as transições de cada renderizador local; os pedidos de controle da C.6.16.3 | a LLS, a SLS, o descritor de emissão e a marca de varredura; os eventos de objeto; o estado da aplicação, a aplicação da camada de gráficos e as aplicações `PRESENT`; os pedidos aos renderizadores e a resposta a cada pedido de controle; a mudança do registro de renderizadores |
-| armazenamento | os arquivos do cache; os registros de dispositivo remoto da classe `sensory-effect` | a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*`; o `appContextId` de cada `appId` e os arquivos de cada contexto de cada serviço, em `app:contexts:*` e `app:files:*`; as capacidades da plataforma, em `platform:capabilities`; os renderizadores, em `sensory-effect-renderer:*` |
+| mensageria | a sintonia; a LLS, a SLS e o descritor de emissão de cada serviço; os eventos de objeto; o pedido de encerramento da aplicação; os avisos de registro e as mensagens dos dispositivos da classe `sensory-effect`, repassados pelo `tv3ws`; o registro e as transições de cada renderizador local; os pedidos de controle da C.6.16.3 | a LLS, a SLS, o descritor de emissão e a marca de varredura; os serviços do catálogo; os eventos de objeto; o estado da aplicação, a aplicação da camada de gráficos e as aplicações `PRESENT`; os pedidos aos renderizadores e a resposta a cada pedido de controle; a mudança do registro de renderizadores |
+| armazenamento | os arquivos do cache; os registros de dispositivo remoto da classe `sensory-effect` | o Application Catalog, em `services:announced`; a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*`; o `appContextId` de cada `appId` e os arquivos de cada contexto de cada serviço, em `app:contexts:*` e `app:files:*`; as capacidades da plataforma, em `platform:capabilities`; os renderizadores, em `sensory-effect-renderer:*` |
 
 Toda escrita no Redis passa pelas funções da biblioteca `tv30`, que conferem o esquema. Os tópicos
 estão em [Mensageria (MQTT)](../mensageria/#os-tópicos), e as famílias de chave, em
@@ -211,6 +213,7 @@ Os pacotes do código:
 | `internal/lls` | A varredura de `<sinalização>/lls`: um tópico por tabela da LLS e a marca de varredura |
 | `internal/sls` | O pacote SLS (`multipart/related`): o envelope primeiro, um tópico por fragmento |
 | `internal/acquisition` | O ciclo: a varredura, depois o descritor de emissão e a SLS de cada serviço |
+| `internal/catalog` | O Application Catalog: a cada marca de varredura, o cálculo da 8.2 sobre a SLT e a BAMT dos canais achados, gravado em `services:announced` e listado em `aop/services` |
 | `internal/capabilities` | As capacidades da plataforma: os atributos configurados e a memória do contexto de serviço corrente, regravados na partida e a cada mudança do cache ou da sintonia |
 | `internal/appsignaling` | Da SLT, da BALD e da S-TSID de cada serviço, `app:contexts` e `app:files` por `globalServiceId`, limpos na partida |
 | `internal/proxy` | A comporta: a família de serviço, a de aplicação e os eventos de objeto |

@@ -5,7 +5,7 @@ description: O componente aop-shell, a casca da plataforma - o que implementa, c
 
 O `aop-shell` é a casca da plataforma: a página da TV, com as camadas de exibição e os avisos, e as telas
 que a plataforma mostra nelas, que são o seletor e o gestor de perfis, o catálogo de aplicações e a
-aplicação bootstrap de cada serviço. Ele também lê a LLS, publica a sintonia e carrega na camada
+aplicação bootstrap de cada serviço. Ele também publica a sintonia e carrega na camada
 de gráficos a aplicação da emissora que o gerente de ciclo de vida, no [`aop-cc`](../aop-cc/), indica. As
 camadas e o caminho do espectador estão em [A AoP em 5 minutos](../aop-em-5-minutos/); quais
 peças da norma estão implementadas, no mapa de [Escopo, limites e decisões](../escopo/#o-escopo-no-mapa).
@@ -23,8 +23,8 @@ A aplicação de emissora não passa pela casca: ela vem da comporta do `aop-cc`
 
 | Canal | Assina ou lê | Publica ou grava |
 |---|---|---|
-| mensageria | o usuário e o serviço correntes; a LLS (SLT e BAMT) de cada canal e a varredura; a MPD do serviço selecionado; a aplicação da camada de gráficos | a tela de cada camada, o vídeo e o tamanho dele; o usuário e o serviço correntes; o perfil removido; os serviços anunciados; a sintonia; o pedido de encerramento da aplicação de emissora |
-| armazenamento | os perfis; o serviço corrente, na criação de perfil | os perfis (criação, remoção e último acesso) e os serviços anunciados |
+| mensageria | o usuário e o serviço correntes; a MPD do serviço selecionado; a aplicação da camada de gráficos | a tela de cada camada, o vídeo e o tamanho dele; o usuário e o serviço correntes; o perfil removido; a sintonia; o pedido de encerramento da aplicação de emissora |
+| armazenamento | os perfis; o Application Catalog, que o `aop-cc` calcula; o serviço corrente, na criação de perfil | os perfis (criação, remoção e último acesso) |
 
 A página da TV assina as camadas e os pop-ups e responde ao pop-up de sim ou não. Os tópicos estão em
 [Mensageria (MQTT)](../mensageria/), e as famílias de chave, em

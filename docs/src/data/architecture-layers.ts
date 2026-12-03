@@ -117,7 +117,7 @@ const blocks: Block[] = [
         height: 66,
         detailTitle: 'Núcleo comum da plataforma (aop-cc)',
         detail: 'Na porta 8081. Busca no <code>bcast-sim</code> a sinalização e a distribui na '
-            + 'mensageria, retida. A comporta serve os objetos do carrossel do serviço sintonizado e as '
+            + 'mensageria, retida, e calcula dela o Application Catalog. A comporta serve os objetos do carrossel do serviço sintonizado e as '
             + 'aplicações de emissora, cada uma em origem própria, com a ponte de teclas em todo '
             + 'documento HTML. O Application Context Cache guarda no Redis as aplicações '
             + '<code>STORED_*</code>, e o gerente de ciclo de vida decide, pela BALD, que aplicação vai à '
@@ -135,9 +135,9 @@ const blocks: Block[] = [
         height: 66,
         detailTitle: 'Casca da plataforma (aop-shell)',
         detail: 'Na porta 8080: as telas (perfis, catálogo, Bootstrap Application) e as camadas de vídeo, '
-            + 'de gráficos e de interface. Monta o catálogo pela LLS, publica a sintonia e carrega na '
-            + 'camada de gráficos a aplicação que o gerente de ciclo de vida indica. É o ponto único de '
-            + 'entrada das teclas.',
+            + 'de gráficos e de interface. Mostra o catálogo que o <code>aop-cc</code> calcula, publica a '
+            + 'sintonia e carrega na camada de gráficos a aplicação que o gerente de ciclo de vida indica. '
+            + 'É o ponto único de entrada das teclas.',
     },
     {
         id: 'infra',
@@ -340,8 +340,8 @@ const links: Link[] = [
         ends: ['cc', 'redis'],
         path: 'M350 271 V365',
         detailTitle: 'aop-cc ↔ Redis',
-        detail: 'A lista de origens das aplicações associadas, a aplicação em execução e os arquivos do '
-            + 'Application Context Cache.',
+        detail: 'O Application Catalog, a lista de origens das aplicações associadas, a aplicação em '
+            + 'execução e os arquivos do Application Context Cache.',
     },
     {
         id: 'arch-shell-mqtt',

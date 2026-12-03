@@ -246,12 +246,15 @@ export const redisKeys: NameTree = {
         }),
         family({
             name: 'services:announced',
-            type: 'SET',
-            writer: 'casca',
+            type: 'HASH',
+            writer: '<code>aop-cc</code>',
             reader: 'casca, borda',
             functions: ['tv30_announced_services'],
-            holds: 'Os serviços anunciados na LLS, o mesmo conteúdo do tópico <code>aop/services</code>. '
-                + 'A borda responde 304 ao serviço que não está aqui.',
+            holds: 'O Application Catalog: cada serviço listado → o registro dele, com a entrada da SLT, '
+                + 'o BAM, a posição na ordem de apresentação e, no membro de um agrupamento mostrado '
+                + 'como um cartão, o serviço que o representa. Regravado a cada varredura; os mesmos '
+                + 'serviços vão ao tópico <code>aop/services</code>. A borda responde 304 ao serviço '
+                + 'que não está aqui.',
         }),
         family({
             name: 'bind-context:{serviceId}',

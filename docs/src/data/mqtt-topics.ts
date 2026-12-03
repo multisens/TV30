@@ -73,13 +73,13 @@ export const mqttTopics: NameTree = {
         }),
         topic({
             name: 'aop/services',
-            publisher: 'casca',
+            publisher: CC,
             subscriber: NONE,
             retained: 'sim',
             schema: true,
-            carries: 'Os serviços anunciados na LLS, um '
+            carries: 'Os serviços do Application Catalog, na ordem de apresentação, um '
                 + '<code>{"serviceContextId": "&lt;globalServiceId&gt;"}</code> por serviço; '
-                + '<code>[]</code>, nenhum. O mesmo conteúdo de <code>services:announced</code>, '
+                + '<code>[]</code>, nenhum. Os mesmos serviços de <code>services:announced</code>, '
                 + 'no Redis.',
         }),
         topic({
@@ -300,7 +300,7 @@ export const mqttTopics: NameTree = {
         topic({
             name: 'tlm/lls/<bsid>/slt',
             publisher: CC,
-            subscriber: 'casca, <code>aop-cc</code>',
+            subscriber: CC,
             retained: 'sim',
             schema: true,
             carries: 'A SLT do canal RF <code>&lt;bsid&gt;</code>, como a emissora a serve, em JSON. '
@@ -309,7 +309,7 @@ export const mqttTopics: NameTree = {
         topic({
             name: 'tlm/lls/<bsid>/bamt',
             publisher: CC,
-            subscriber: 'casca',
+            subscriber: CC,
             retained: 'sim',
             schema: true,
             carries: 'A BAMT do canal, com um BAM por serviço. O catálogo se monta dela e da SLT.',
@@ -317,7 +317,7 @@ export const mqttTopics: NameTree = {
         topic({
             name: 'tlm/scan',
             publisher: CC,
-            subscriber: 'casca',
+            subscriber: CC,
             retained: 'sim',
             schema: true,
             carries: '<code>{completedAt, rfChannels}</code>: o fim de uma varredura da LLS e os canais '

@@ -287,7 +287,7 @@ docker exec redis redis-cli HGETALL user:<id>
 docker exec redis redis-cli GET session:current-service-id   # vazio = nenhum
 docker exec redis redis-cli HGETALL origins:associated
 docker exec redis redis-cli HGETALL session:current-app
-docker exec redis redis-cli SMEMBERS services:announced
+docker exec redis redis-cli HKEYS services:announced
 docker exec redis redis-cli SMEMBERS clients:authorized
 docker exec redis redis-cli FCALL_RO tv30_audit 0            # vazio = ok
 
