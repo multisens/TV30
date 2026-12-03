@@ -26,13 +26,11 @@ when `aop-shell` and `tv3ws` are forked from it.
   the items in its record; the shell only shows it.
 - Media of the tuned service published by `aop-cc`, which serves the MPD on the
   object proxy; the shell plays it or the `initialMediaURL` of the launch.
-- Screens of the shell at the URL of the component they implement:
-  `/profile-manager`, `/application-catalog` and `/bootstrap-application`.
-- TV page of the shell in components: layers, persistent media player, remote
-  control and pop-ups, joined by an event bus.
-- Screens of the shell in React, from the viewer journey prototype: profile
-  manager, Application Catalog with groupings, Bootstrap Application and the
-  EPG and ECG, empty without Service Guide.
+- Shell rewritten as a React single-page application: the TV page in
+  components joined by an event bus, and the screens of the viewer journey
+  prototype (profile manager, Application Catalog with groupings, Bootstrap
+  Application, and EPG and ECG empty without Service Guide), each at the URL
+  of the component it implements.
 
 ## [1.8.0] - 2026-12-03
 
