@@ -20,6 +20,8 @@ when `aop-shell` and `tv3ws` are forked from it.
   the items in its record; the shell only shows it.
 - Media of the tuned service published by `aop-cc`, which serves the MPD on the
   object proxy; the shell plays it or the `initialMediaURL` of the launch.
+- Screens of the shell at the URL of the component they implement:
+  `/profile-manager`, `/application-catalog` and `/bootstrap-application`.
 
 ## [1.8.0] - 2026-12-03
 
