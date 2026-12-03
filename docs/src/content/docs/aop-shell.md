@@ -4,8 +4,10 @@ description: O componente aop-shell, a casca da plataforma - o que implementa, c
 ---
 
 O `aop-shell` é a casca da plataforma: a página da TV, com as camadas de exibição e os avisos, e as telas
-que a plataforma mostra nelas, que são o seletor e o gestor de perfis, o catálogo de aplicações e a
-aplicação bootstrap de cada serviço. Ele também publica a sintonia e carrega na camada
+que a plataforma mostra nelas, que são o seletor e o gestor de perfis, o catálogo de aplicações, a
+aplicação bootstrap de cada serviço e os guias EPG e ECG, vazios enquanto não há metadados do
+Service Guide. A página e as telas são uma aplicação React de página única. Ele também publica a
+sintonia e carrega na camada
 de gráficos a aplicação da emissora que o gerente de ciclo de vida, no [`aop-cc`](../aop-cc/), indica. As
 camadas e o caminho do espectador estão em [A AoP em 5 minutos](../aop-em-5-minutos/); quais
 peças da norma estão implementadas, no mapa de [Escopo, limites e decisões](../escopo/#o-escopo-no-mapa).
@@ -14,6 +16,11 @@ peças da norma estão implementadas, no mapa de [Escopo, limites e decisões](.
 
 - **A página da TV**, em `http://localhost:8080` (`AOP_PUBLIC_PORT`). É o navegador quem a abre; a
   casca não tem API da norma, e a borda não passa por ela.
+- **As telas**, na camada de interface, cada uma na URL do componente que implementa:
+  `/profile-manager` e `/profile-manager/new`, `/application-catalog`, `/bootstrap-application`,
+  `/epg` e `/ecg`. A casca troca de tela publicando a URL em `aop/display/layers/rxgui`.
+- **`/api/<componente>/...`.** O que as telas leem, em JSON, e as ações delas. Quem troca de tela é
+  sempre a casca, depois da ação.
 - **`/mqtt`.** A página da TV fala MQTT por aqui, e a casca repassa ao WebSocket do broker.
 
 A aplicação de emissora não passa pela casca: ela vem da comporta do `aop-cc`, na origem dela.
@@ -45,7 +52,8 @@ Valores e escolhas onde a norma deixa a decisão ao receptor ou não trata o cas
 | Remoção do perfil corrente | `aop/currentUser` fica vazio até a escolha no seletor |
 | Último acesso | Gravado a cada troca de usuário corrente, também quando outro componente publica `aop/currentUser` (C.6.14.4) |
 
-O formulário escolhe o avatar num conjunto fixo de imagens, gravado no Redis
+O formulário escreve o apelido com as letras do teclado e escolhe cada opção com as setas para os
+lados. Ele escolhe o avatar num conjunto fixo de imagens, gravado no Redis
 ([Modelo de dados Redis](../modelo-redis/)), e o campo `avatar` guarda o nome da imagem. Criar ou
 remover perfil não cria nem apaga imagem.
 
@@ -60,6 +68,23 @@ casca define como eles se revezam na tela:
 - Só o pop-up de sim ou não toma as teclas. O tempo esgotado conta como "Não".
 - O QR code e o PIN fecham com `{"close":true}` no mesmo tópico, ou no fim do prazo.
 - Mensagem que não é um objeto JSON com `value` é ignorada, com um aviso no console da página.
+
+### Aplicação bootstrap
+
+- Mostra o ícone, o nome e a descrição do BAM, nas cores do BAM, em volta do vídeo, que fica
+  numa área transparente da tela.
+- A área do programa corrente (título, horário, descrição, gênero e classificação, BpAFR-06) diz
+  que não há informação do Service Guide: o testbed não adquire o Service Guide.
+- A mídia começa a tocar na escolha do serviço, antes de a tela abrir, porque uma aplicação de
+  emissora pode substituir a aplicação bootstrap antes disso.
+- O menu leva ao catálogo, que fecha a aplicação bootstrap, e aos guias, que a mantêm com o serviço
+  corrente (BpAFR-12); o Back de um guia volta à tela anterior.
+
+### Guias
+
+- O EPG tem uma linha por serviço do catálogo, com o programa anterior, o corrente e o próximo, e o
+  ECG, os conteúdos por emissora e por gênero. Sem Service Guide, os quadros dizem que não há
+  informação. Enter num serviço do EPG o sintoniza, como no catálogo.
 
 ### Aplicações de emissora
 
