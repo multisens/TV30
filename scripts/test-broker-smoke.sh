@@ -23,9 +23,9 @@ docker logs mqtt-broker 2>&1 | grep -E "Topic without a schema" | tail -1
 echo "== payload VALIDO deve passar =="
 docker exec mqtt-broker mosquitto_pub -t 'tv30/smoke/exemplo/ping' -m 'ping' && echo "publicado OK"
 
-echo "== AoP: GET / e /profile/create =="
+echo "== AoP: GET / e /profile-manager/new =="
 docker run --rm --network ginga_net alpine:3 sh -c '
-  for path in / /profile/create; do
+  for path in / /profile-manager/new; do
     code=$(wget -q -S -O /dev/null "http://aop-shell:8080$path" 2>&1 \
       | awk "/^  HTTP\\//{c=\$2} END{print c}")
     echo "GET $path -> $code"
