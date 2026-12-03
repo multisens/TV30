@@ -14,6 +14,13 @@ when `aop-shell` and `tv3ws` are forked from it.
 
 ## [Unreleased]
 
+### Changed
+
+- Application Catalog computed by `aop-cc`, with the order and the grouping of
+  the items in its record; the shell only shows it.
+- Media of the tuned service published by `aop-cc`, which serves the MPD on the
+  object proxy; the shell plays it or the `initialMediaURL` of the launch.
+
 ## [1.8.0] - 2026-12-03
 
 ### Added
