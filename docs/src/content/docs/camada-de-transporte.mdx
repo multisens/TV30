@@ -123,16 +123,19 @@ assim origem própria, que é o que permite à plataforma reconhecê-la como cli
 
 ## O vídeo
 
-A MPD não vem do servidor: chega na SLS, como fragmento. A casca a guarda e a serve ao reprodutor
-DASH em `/dash/<serviceId>/mpd`.
+A MPD não vem do servidor: chega na SLS, como fragmento. O `aop-cc` a serve ao reprodutor DASH na
+comporta, em `/dash/<serviceId>/mpd`, e publica em `tlm/media` a URL que o reprodutor toca: a da MPD
+ou, enquanto ela não chega, o primeiro `fallbackMediaURLs` do BAM. A casca toca essa URL, ou o
+`initialMediaURL` com que a Bootstrap Application foi lançada.
 
-- **Radiodifusão** (`Broadcast`, como o 1002): o `BaseURL` da MPD é relativo, e a casca o resolve
+- **Radiodifusão** (`Broadcast`, como o 1002): o `BaseURL` da MPD é relativo, e o `aop-cc` o resolve
   contra a família de serviço da comporta. Os segmentos passam pelo carrossel.
 - **Banda larga** (`Broadband`, como o 1001): o `BaseURL` é o endereço do `bcast-sim`, e os
   segmentos vêm direto dele.
 
-O mesmo fluxo sai também em HLS, com a mesma linha de tempo. A casca só toca HLS num serviço de banda
-larga, porque na TV 3.0 o HLS é só entrega pela internet.
+O mesmo fluxo sai também em HLS, com a mesma linha de tempo. Só se toca HLS num serviço de banda
+larga, porque na TV 3.0 o HLS é só entrega pela internet: o `aop-cc` não publica a playlist de outro
+serviço, e a casca recusa o `initialMediaURL` HLS dele.
 
 ## O cache de aplicações
 

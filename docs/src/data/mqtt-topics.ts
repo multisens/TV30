@@ -343,7 +343,7 @@ export const mqttTopics: NameTree = {
         topic({
             name: 'tlm/sls/<serviceId>/mpd',
             publisher: CC,
-            subscriber: 'casca, só a do serviço selecionado',
+            subscriber: CC,
             retained: 'sim',
             schema: true,
             carries: 'A MPD do serviço, em XML, a única na forma da norma. Muda a cada segmento novo.',
@@ -382,6 +382,16 @@ export const mqttTopics: NameTree = {
             schema: true,
             carries: '<code>{serviceId, rfChannelId, tunedAt}</code>: o serviço sintonizado ao abrir a '
                 + 'Bootstrap Application. Vazio: nenhum.',
+        }),
+        topic({
+            name: 'tlm/media',
+            publisher: CC,
+            subscriber: 'casca',
+            retained: 'sim',
+            schema: true,
+            carries: '<code>{serviceId, url}</code>: a mídia do serviço sintonizado, a MPD servida na '
+                + 'comporta ou o primeiro <code>fallbackMediaURLs</code> do BAM; HLS só num serviço '
+                + '<code>Broadband</code>. Vazio: nenhuma.',
         }),
         topic({
             name: 'tlm/object/<serviceId>/available',

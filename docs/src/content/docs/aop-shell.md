@@ -15,7 +15,6 @@ peças da norma estão implementadas, no mapa de [Escopo, limites e decisões](.
 - **A página da TV**, em `http://localhost:8080` (`AOP_PUBLIC_PORT`). É o navegador quem a abre; a
   casca não tem API da norma, e a borda não passa por ela.
 - **`/mqtt`.** A página da TV fala MQTT por aqui, e a casca repassa ao WebSocket do broker.
-- **`/dash/<serviceId>/mpd`.** A MPD do serviço, como a sinalização a trouxe, para o reprodutor DASH.
 
 A aplicação de emissora não passa pela casca: ela vem da comporta do `aop-cc`, na origem dela.
 
@@ -23,7 +22,7 @@ A aplicação de emissora não passa pela casca: ela vem da comporta do `aop-cc`
 
 | Canal | Assina ou lê | Publica ou grava |
 |---|---|---|
-| mensageria | o usuário e o serviço correntes; a MPD do serviço selecionado; a aplicação da camada de gráficos | a tela de cada camada, o vídeo e o tamanho dele; o usuário e o serviço correntes; o perfil removido; a sintonia; o pedido de encerramento da aplicação de emissora |
+| mensageria | o usuário e o serviço correntes; a mídia do serviço sintonizado; a aplicação da camada de gráficos | a tela de cada camada, o vídeo e o tamanho dele; o usuário e o serviço correntes; o perfil removido; a sintonia; o pedido de encerramento da aplicação de emissora |
 | armazenamento | os perfis; o Application Catalog, que o `aop-cc` calcula; o serviço corrente, na criação de perfil | os perfis (criação, remoção e último acesso) |
 
 A página da TV assina as camadas e os pop-ups e responde ao pop-up de sim ou não. Os tópicos estão em

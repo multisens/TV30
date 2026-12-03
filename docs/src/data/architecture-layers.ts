@@ -349,9 +349,9 @@ const links: Link[] = [
         ends: ['shell', 'broker'],
         path: 'M440 271 V315',
         detailTitle: 'Casca ↔ mensageria',
-        detail: 'Assina a LLS, a varredura, a MPD do serviço escolhido e a aplicação da camada de '
-            + 'gráficos; publica a sintonia, o serviço e o usuário correntes, o pedido de encerramento '
-            + 'da aplicação, a lista dos serviços anunciados e o que mostrar em cada camada.',
+        detail: 'Assina a mídia do serviço sintonizado e a aplicação da camada de gráficos; publica a '
+            + 'sintonia, o serviço e o usuário correntes, o pedido de encerramento da aplicação e o que '
+            + 'mostrar em cada camada.',
     },
     {
         id: 'arch-shell-state',
