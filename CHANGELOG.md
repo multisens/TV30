@@ -22,6 +22,8 @@ when `aop-shell` and `tv3ws` are forked from it.
   object proxy; the shell plays it or the `initialMediaURL` of the launch.
 - Screens of the shell at the URL of the component they implement:
   `/profile-manager`, `/application-catalog` and `/bootstrap-application`.
+- TV page of the shell in components: layers, persistent media player, remote
+  control and pop-ups, joined by an event bus.
 
 ## [1.8.0] - 2026-12-03
 
