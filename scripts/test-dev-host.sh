@@ -715,7 +715,14 @@ check_edge_tv3ws_host() {
 # carousel, writing that origin to origins:associated.
 SID_1002="urn:sbtvd:tv3.0:service:1002"
 open_app_1002() {
-  response "http://127.0.0.1:8080/application-catalog/select?id=$SID_1002" >/dev/null
+  curl -s -m 5 -o /dev/null -X POST -H 'Content-Type: application/json' -d "{\"id\":\"$SID_1002\"}" \
+    http://127.0.0.1:8080/api/application-catalog/select
+}
+
+# Closes the Bootstrap Application and goes back to the catalog.
+close_bootstrap() {
+  curl -s -m 5 -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"screen":"application-catalog"}' \
+    http://127.0.0.1:8080/api/bootstrap-application/close
 }
 
 # HOST_APP = host:port of the open application, read from the origin aop-cc
@@ -760,14 +767,14 @@ close_app() {
   while [ "$i" -lt 10 ]; do
     if ! docker exec redis redis-cli --raw HKEYS origins:associated 2>/dev/null | grep -q -F -x "http://$HOST_APP"; then
       ok "$1"
-      response "http://127.0.0.1:8080/bootstrap-application/application-catalog" >/dev/null
+      close_bootstrap
       return 0
     fi
     i=$((i + 1))
     sleep 1
   done
   fail "$1 — a origem http://$HOST_APP continua em origins:associated"
-  response "http://127.0.0.1:8080/bootstrap-application/application-catalog" >/dev/null
+  close_bootstrap
   return 1
 }
 
@@ -864,7 +871,7 @@ scenario_2() {
   host_start aop-shell PORT=8080 MQTT_HOST=127.0.0.1 MQTT_WS_PORT="$(mqtt_ws_port)" \
     REDIS_HOST=127.0.0.1 REDIS_PORT=6379 || return
   wait_module "aop-shell no host servindo 8080" \
-    http://127.0.0.1:8080/application-catalog 'HTTP_STATUS=200' || {
+    http://127.0.0.1:8080/api/application-catalog/items 'HTTP_STATUS=200' || {
     host_stop
     return
   }
@@ -872,7 +879,7 @@ scenario_2() {
   check_log "aop-shell do host leu os perfis no Redis do container" 'Loaded [0-9]+ users from Redis'
   check_log "aop-shell do host conectou no broker do container" 'Connected to MQTT broker'
   check_http "aop-shell do host montou o catalogo pela LLS que o aop-cc publicou (MQTT)" \
-    http://127.0.0.1:8080/application-catalog 'Sintetico' 30
+    http://127.0.0.1:8080/api/application-catalog/items 'Sintetico' 30
   open_app_1002
   check_app_origin && check_app_open "sintonia do aop-shell do host -> aplicacao lancada pelo aop-cc na comporta"
   check_mqtt_ws_aop "aop-shell do host -> mqtt-broker em container pelo WebSocket /mqtt"
@@ -881,7 +888,7 @@ scenario_2() {
     http://127.0.0.1:44642/health '"status":"ok"' 30 || diag_container tv3ws
   host_stop
   check_http_gone "sem o aop-shell do host a 8080 para de responder (resposta vinha do host)" \
-    http://127.0.0.1:8080/application-catalog 'Sintetico' 5
+    http://127.0.0.1:8080/api/application-catalog/items 'Sintetico' 5
 }
 
 scenario_3() {
@@ -911,7 +918,7 @@ scenario_3() {
   host_start aop-shell PORT=8080 MQTT_HOST=127.0.0.1 MQTT_WS_PORT="$(mqtt_ws_port)" \
     REDIS_HOST=127.0.0.1 REDIS_PORT=6379 || return
   wait_module "aop-shell no host servindo 8080" \
-    http://127.0.0.1:8080/application-catalog 'HTTP_STATUS=200' || return
+    http://127.0.0.1:8080/api/application-catalog/items 'HTTP_STATUS=200' || return
   info "no host ao mesmo tempo: $HOST_LIST"
 
   # host -> Redis/MQTT from the environment of EACH module, and the
@@ -932,7 +939,7 @@ scenario_3() {
   # aop-cc (container) -> broker -> aop-shell on the host, and the tuning of
   # the aop-shell on the host -> aop-cc.
   check_http "aop-shell do host montou o catalogo pela LLS que o aop-cc publicou (MQTT)" \
-    http://127.0.0.1:8080/application-catalog 'Sintetico' 30
+    http://127.0.0.1:8080/api/application-catalog/items 'Sintetico' 30
   open_app_1002
   check_app_origin && check_app_open "sintonia do aop-shell do host -> aplicacao lancada pelo aop-cc na comporta"
   check_mqtt_ws_aop "aop-shell do host -> mqtt-broker em container pelo WebSocket /mqtt"
@@ -944,7 +951,7 @@ scenario_3() {
     http://127.0.0.1:44642/health '"status":"ok"' 10
   host_use aop-shell && host_stop
   check_http_gone "sem o aop-shell do host a 8080 para de responder (resposta vinha do host)" \
-    http://127.0.0.1:8080/application-catalog 'Sintetico' 5
+    http://127.0.0.1:8080/api/application-catalog/items 'Sintetico' 5
 }
 
 scenario_4() {

@@ -1293,8 +1293,9 @@ expect_pass "[44642] POST /tv3/current-service/users/x com bind-token valido (se
 
 echo
 echo "-- Application Catalog: os mesmos servicos na tela, em services:announced, em aop/services e na borda --"
-if curl -s -m 5 -o /dev/null "$AOP/application-catalog"; then
-  SCREEN=$(curl -s -m 5 "$AOP/application-catalog" | grep -o 'selectParam="[^"]*"' | sed 's/^selectParam="//; s/"$//' | sort)
+if curl -s -m 5 -o /dev/null "$AOP/api/application-catalog/items"; then
+  SCREEN=$(curl -s -m 5 "$AOP/api/application-catalog/items" | grep -o '"serviceContextId":"[^"]*"' \
+    | sed 's/^"serviceContextId":"//; s/"$//' | sort -u)
   IN_REDIS=$(rc --raw HKEYS services:announced | tr -d '\r' | sort)
   IN_TOPIC=$(docker exec mqtt-broker mosquitto_sub -t aop/services -C 1 -W 2 --retained-only 2>/dev/null \
     | grep -o '"serviceContextId":"[^"]*"' | sed 's/^"serviceContextId":"//; s/"$//' | sort)
@@ -1434,9 +1435,10 @@ echo "-- associado de verdade: app do bcast-sim aberta na origem propria --"
 # trap restores the retained one), and the script sets
 # session:current-service-id back to SVC_A right after.
 SID_1002=${APP_SID:-urn:sbtvd:tv3.0:service:1002}
-if curl -s -m 5 -o /dev/null "$AOP/application-catalog"; then
+if curl -s -m 5 -o /dev/null "$AOP/api/application-catalog/items"; then
   CS_TOUCHED=1
-  curl -s -m 5 -o /dev/null "$AOP/application-catalog/select?id=$SID_1002"
+  curl -s -m 5 -o /dev/null -X POST -H 'Content-Type: application/json' -d "{\"id\":\"$SID_1002\"}" \
+    "$AOP/api/application-catalog/select"
   APP_ORIGIN=""
   # The entry point passes in the carousel every 10 s.
   for _ in $(seq 1 30); do
@@ -1468,7 +1470,8 @@ if curl -s -m 5 -o /dev/null "$AOP/application-catalog"; then
     fail "aop-cc nao gravou origem ctx-<rotulo>.apps.localhost em origins:associated depois de sintonizar $SID_1002: $(rc --raw HKEYS origins:associated | tr '\n' ' ')"
     curl -s -m 5 -o /dev/null "$AOP/keydown/27"
   fi
-  curl -s -m 5 -o /dev/null "$AOP/bootstrap-application/application-catalog"
+  curl -s -m 5 -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"screen":"application-catalog"}' \
+    "$AOP/api/bootstrap-application/close"
   set_current_service "$SVC_A"
 else
   info "AoP fora do ar em $AOP: casos da app de verdade pulados"
