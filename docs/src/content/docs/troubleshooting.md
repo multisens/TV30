@@ -195,7 +195,7 @@ como em [Limites](../dev-local/#limites).
 | 103 no `/tv3/authorize` | A TV já mostra o sim ou não de outro pedido, ou o QR code ou o PIN de um pareamento (C.4.2.3) | Tente de novo depois. Um pareamento pela metade libera a tela em até 120 s |
 | 106 na 44643 | A rota é só do cliente local (`bind-context`, C.6.15.5 e as notificações da 100.0), ou é o `/tv3/authorize`, que só vale por HTTP | Use a 44642 |
 | 106 na 44642 | Cliente não local por HTTP fora do `/tv3/authorize` e do `/tv3/token` (C.4.1.6) | Depois de obter o token, use a 44643 |
-| 107 com access token válido | O cliente não está em `clients:authorized`: o token não veio do fluxo de autorização, o cliente foi desbloqueado à mão ou o volume do Redis foi recriado | Obtenha o token pelo fluxo. Para devolver um cliente desbloqueado: `docker exec redis redis-cli FCALL tv30_client_add_authorized 0 <clientid>` |
+| 107 com access token válido | O cliente não está em `clients:authorized`: o token não veio do fluxo de autorização, o cliente foi bloqueado ou apagado no histórico de autorizações, ou o volume do Redis foi recriado | Obtenha o token pelo fluxo, ou desbloqueie o cliente em **Autorizações**, no menu das telas da plataforma |
 | 300 | Nenhum serviço selecionado, nas rotas que o exigem | Selecione um serviço no catálogo |
 | 304 em `/tv3/<scid>/users/<userid>` | O serviço do caminho não foi anunciado | Use o `globalServiceId` de um serviço de `services:announced`. A lista vazia indica o `bcast-sim` ou o `aop-cc` parado |
 | 104 | Sem o cabeçalho `bind-token` | Mande o bind-token assinado pela emissora |

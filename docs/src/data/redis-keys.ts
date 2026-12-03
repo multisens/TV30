@@ -175,29 +175,40 @@ export const redisKeys: NameTree = {
         family({
             name: 'client:{id}',
             type: 'HASH',
-            writer: '<code>tv3ws</code>',
-            reader: '<code>tv3ws</code>',
-            functions: ['tv30_client_write', 'tv30_client_authorize'],
+            writer: '<code>tv3ws</code>; casca, ao apagar a entrada no histórico de autorizações',
+            reader: '<code>tv3ws</code>, casca',
+            functions: ['tv30_client_write', 'tv30_client_authorize', 'tv30_client_remove'],
             holds: 'A classe do cliente (<code>associated</code>, <code>standAlone</code> ou '
-                + '<code>nonLocal</code>) e os tokens dele. Fica depois de um bloqueio.',
+                + '<code>nonLocal</code>) e os tokens dele. Fica depois de um bloqueio, e é por ele que o '
+                + 'desbloqueio devolve o mesmo <code>clientid</code> e refreshToken.',
         }),
         family({
             name: 'clients:authorized',
             type: 'SET',
-            writer: '<code>tv3ws</code>',
-            reader: '<code>tv3ws</code>, borda',
-            functions: ['tv30_client_authorize', 'tv30_client_block', 'tv30_client_add_authorized'],
+            writer: '<code>tv3ws</code>, no pedido de autorização; casca, no histórico de autorizações',
+            reader: '<code>tv3ws</code>, borda, casca',
+            functions: ['tv30_client_authorize', 'tv30_client_block', 'tv30_client_add_authorized',
+                'tv30_client_unblock', 'tv30_client_remove'],
             holds: 'Os clientes autorizados pelo espectador. A borda responde 107 ao access token de '
                 + 'quem não está aqui.',
         }),
         family({
             name: 'clients:blocked',
             type: 'SET',
-            writer: '<code>tv3ws</code>',
-            reader: '<code>tv3ws</code>, borda',
-            functions: ['tv30_client_block', 'tv30_client_authorize'],
+            writer: '<code>tv3ws</code>, no pedido de autorização; casca, no histórico de autorizações',
+            reader: '<code>tv3ws</code>, borda, casca',
+            functions: ['tv30_client_block', 'tv30_client_authorize', 'tv30_client_unblock', 'tv30_client_remove'],
             holds: 'Os clientes bloqueados pelo espectador (C.4.2.2). Nenhum id fica nos dois '
                 + 'conjuntos.',
+        }),
+        family({
+            name: 'clients:display-name',
+            type: 'HASH',
+            writer: '<code>tv3ws</code>; casca, ao apagar a entrada',
+            reader: 'casca',
+            functions: ['tv30_client_display_name', 'tv30_client_remove'],
+            holds: 'O <code>display-name</code> de cada pedido de autorização (C.6.1.2), concedido ou '
+                + 'negado, que o histórico de autorizações mostra.',
         }),
         family({
             name: 'cache:services',

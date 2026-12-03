@@ -199,12 +199,13 @@ export const mqttTopics: NameTree = {
         }),
         topic({
             name: 'aop/access-panel/client-blocked',
-            publisher: '— (o painel de acesso não existe; os testes publicam)',
+            publisher: 'casca (histórico de autorizações)',
             subscriber: '<code>tv3ws</code>',
             retained: 'não',
             schema: true,
-            carries: 'O <code>clientid</code> do cliente bloqueado pelo espectador (C.4.2.2). O '
-                + '<code>tv3ws</code> libera os recursos do cliente.',
+            carries: 'O <code>clientid</code> do cliente que perdeu a autorização no histórico de '
+                + 'autorizações (C.4.2.2): bloqueado, ou com a entrada apagada. Sai depois da gravação. '
+                + 'O <code>tv3ws</code> libera os recursos do cliente e o esquece.',
         }),
         topic({
             name: 'aop/<sid>/<appId>/doc/…',

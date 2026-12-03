@@ -178,8 +178,9 @@
 - id: aop-access-panel
   nature: interface de usuário
   sections: 8.9, 8.9.1, 8.9.2
-  status: absent
+  status: partial
   box: catalog-main
+  note: Só o histórico de autorizações (C.4.2.2), em /access-panel; falta o painel das aplicações PRESENT e STORED_PRESENT.
 - id: aop-entrypoint
   nature: componente
   sections: 6; OG 12, OG 12.1, OG 12.3, OG 12.3.1
@@ -279,10 +280,10 @@
 - id: tv3ws-authorization
   nature: componente
   sections: C.4.2
-  status: partial
+  status: implemented
   box: webservices
   group: tv3ws-infrastructure
-  note: Sem a tela de histórico de autorizações de C.4.2.2.
+  note: O histórico de autorizações de C.4.2.2 fica na casca, em aop-access-panel.
 - id: tv3ws-pairing
   nature: componente
   sections: C.4.3

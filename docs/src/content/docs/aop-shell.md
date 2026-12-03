@@ -18,7 +18,7 @@ peças da norma estão implementadas, no mapa de [Escopo, limites e decisões](.
   casca não tem API da norma, e a borda não passa por ela.
 - **As telas**, na camada de interface, cada uma na URL do componente que implementa:
   `/profile-manager` e `/profile-manager/new`, `/application-catalog`, `/bootstrap-application`,
-  `/epg` e `/ecg`. A casca troca de tela publicando a URL em `aop/display/layers/rxgui`.
+  `/epg`, `/ecg` e `/access-panel`. A casca troca de tela publicando a URL em `aop/display/layers/rxgui`.
 - **`/api/<componente>/...`.** O que as telas leem, em JSON, e as ações delas. Quem troca de tela é
   sempre a casca, depois da ação.
 - **`/mqtt`.** A página da TV fala MQTT por aqui, e a casca repassa ao WebSocket do broker.
@@ -85,6 +85,20 @@ casca define como eles se revezam na tela:
 - O EPG tem uma linha por serviço do catálogo, com o programa anterior, o corrente e o próximo, e o
   ECG, os conteúdos por emissora e por gênero. Sem Service Guide, os quadros dizem que não há
   informação. Enter num serviço do EPG o sintoniza, como no catálogo.
+
+### Histórico de autorizações
+
+Em **Autorizações**, no menu das telas da plataforma (`/access-panel`), cada cliente que pediu
+autorização aparece com o `display-name` que mandou e o estado (C.4.2.2):
+
+| Estado | O que o espectador pode fazer |
+|---|---|
+| Autorizado | Bloquear: o token para de valer. Apagar a entrada: o cliente terá de pedir autorização de novo |
+| Bloqueado depois de autorizado | Desbloquear: o mesmo `clientid` e o mesmo refreshToken voltam a valer. Apagar a entrada |
+| Recusado no primeiro pedido | Só apagar a entrada |
+
+Quem perde a autorização, bloqueado ou apagado, é avisado em `aop/access-panel/client-blocked`
+depois da gravação, e o `tv3ws` libera os recursos dele (C.4.4).
 
 ### Aplicações de emissora
 
