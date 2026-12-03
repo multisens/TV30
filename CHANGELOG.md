@@ -14,6 +14,12 @@ when `aop-shell` and `tv3ws` are forked from it.
 
 ## [Unreleased]
 
+### Added
+
+- Authorization history menu (C.4.2.2) in the shell: block, unblock and remove
+  each client, shown by its display-name; the client that loses its
+  authorization is announced to tv3ws.
+
 ### Changed
 
 - Application Catalog computed by `aop-cc`, with the order and the grouping of
