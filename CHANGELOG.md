@@ -24,6 +24,9 @@ when `aop-shell` and `tv3ws` are forked from it.
   `/profile-manager`, `/application-catalog` and `/bootstrap-application`.
 - TV page of the shell in components: layers, persistent media player, remote
   control and pop-ups, joined by an event bus.
+- Screens of the shell in React, from the viewer journey prototype: profile
+  manager, Application Catalog with groupings, Bootstrap Application and the
+  EPG and ECG, empty without Service Guide.
 
 ## [1.8.0] - 2026-12-03
 
