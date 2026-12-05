@@ -231,9 +231,8 @@
 - id: aop-http-user-agent
   nature: requisito transversal
   sections: 10.4, B.6.1, D.5.9
-  status: absent
+  status: out
   box: general
-  note: O cabeçalho User-Agent das requisições da aplicação é o do navegador hospedeiro, sem o identificador TV30.
 - id: aop-remote-control
   nature: componente
   sections: 10.6, 10.6.1, 10.6.2, 10.6.3, 10.6.4, B.5.2, D.5.3
@@ -376,13 +375,13 @@
 - id: tv3ws-service-app-info
   nature: API
   sections: C.6.4.2
-  status: out
+  status: absent
   box: webservices
   group: tv3ws-aop-communication
 - id: tv3ws-current-service-app-action
   nature: API
   sections: C.6.4.3
-  status: out
+  status: absent
   box: webservices
   group: tv3ws-aop-communication
 - id: tv3ws-current-service-app-property
@@ -1311,10 +1310,9 @@
 - id: ginga-html5-network-user-agent
   nature: requisito transversal
   sections: B.6.1
-  status: absent
+  status: out
   box: ginga-html5
   parent: ginga-html5-network
-  note: O cabeçalho User-Agent das requisições da aplicação é o do navegador hospedeiro, sem o identificador TV30.
 - id: ginga-html5-network-cors
   nature: requisito transversal
   sections: B.6.2

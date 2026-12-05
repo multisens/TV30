@@ -44,7 +44,8 @@ Partes da norma que o testbed decidiu não implementar.
 | Ginga-HTML5 | Apresentar elementos visuais, áudio e vídeo: quem faz é o navegador |
 | Notificações (C.6.2) | As APIs de notificação, na versão da norma. Existem só na versão de proposta 100.0 |
 | Componentes da plataforma | Guia de programação (EPG) e de conteúdo (ECG), DRM, alerta de emergência, medição de audiência, compatibilidade com a TV 2.X, teclado virtual, fontes, gestor de interação, informações da camada física e arquivos NRT |
-| Demais APIs do Anexo C | 44 das 66 APIs da Tabela C.2, listadas abaixo |
+| Agente de usuário HTTP | O identificador `TV30` no cabeçalho `User-Agent`: as requisições da aplicação levam o do navegador hospedeiro |
+| Demais APIs do Anexo C | 42 das 66 APIs da Tabela C.2, listadas abaixo |
 
 <details>
 <summary>As APIs da Tabela C.2 fora do escopo</summary>
@@ -54,8 +55,6 @@ Partes da norma que o testbed decidiu não implementar.
 | C.6.3.2 | `tv3ws-list-service` | Obtaining the list of the available DTV services |
 | C.6.3.3 | `tv3ws-select-service` | Selecting a DTV service |
 | C.6.4.1 | `tv3ws-service-apps` | Obtaining the list of Broadcaster Applications available in a service |
-| C.6.4.2 | `tv3ws-service-app-info` | Obtaining information about a Broadcaster Application |
-| C.6.4.3 | `tv3ws-current-service-app-action` | Controlling a Broadcaster Application |
 | C.6.4.4 | `tv3ws-current-service-app-property` | Obtaining properties defined by a Broadcaster Application |
 | C.6.4.5 | `tv3ws-current-service-app-persistent-read` | Reading values persisted by Broadcaster Applications |
 | C.6.4.6 | `tv3ws-current-service-app-persistent-write` | Writing values in the persistence area of Broadcaster Applications |
@@ -117,7 +116,7 @@ trabalho definido.
 | Histórico de autorizações | A tela em que o espectador consulta, bloqueia e desbloqueia clientes. Hoje o bloqueio só acontece na recusa do pedido de autorização | C.4.2.2 |
 | Recursos compartilhados | A liberação ao fechar a aplicação, ao remover a autorização ou ao revogar uma chave | C.4.4 |
 | Serviço corrente | O `serviceName` e o `serviceId`, que a SLT traz e o `tv3ws` não lê, e o erro 302 | C.6.3.1 |
-| Agente de usuário HTTP | O cabeçalho `User-Agent` com o identificador `TV30`: as requisições da aplicação levam o do navegador hospedeiro | 10.4, B.6.1 |
+| Aplicações do serviço | A informação sobre uma aplicação de emissora e o seu controle: o `tv3ws` não tem as duas rotas | C.6.4.2, C.6.4.3 |
 
 ## Onde o testbed difere da norma
 
