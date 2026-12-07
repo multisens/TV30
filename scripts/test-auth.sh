@@ -501,7 +501,13 @@ expect_warn() {
 expect_edge() {
   local name=$1 re=$2 ver=2.0 why="" n
   shift 2
-  case "${1:-}" in [0-9]*.[0-9]*) ver=$1; shift ;; esac
+  case "${1:-}" in
+    [0-9]*.[0-9]*)
+      ver=$1
+      shift
+      ;;
+    *) ;;
+  esac
   req "$@"
   [ "$CE" = 0 ] || why="$why curl=$CE"
   [ "$ST" = 200 ] || why="$why status=$ST"
@@ -693,42 +699,50 @@ function aes(encrypt, key, data) {
   return Buffer.concat([c.update(data), c.final()]);
 }
 try {
-  if (E.MODE === 'kexkey') {
-    const ecdh = crypto.createECDH('prime256v1');
-    ecdh.generateKeys();
-    out('CPRIV', ecdh.getPrivateKey('hex'));
-    out('CPUB', b64u(ecdh.getPublicKey(null, 'uncompressed')));
-  } else if (E.MODE === 'solve') {
-    let secret;
-    if (E.PM === 'qrcode') {
-      secret = sha256(unb64u(E.QR)).subarray(0, 16);
-    } else {
+  switch (E.MODE) {
+    case 'kexkey': {
       const ecdh = crypto.createECDH('prime256v1');
-      ecdh.setPrivateKey(E.CPRIV, 'hex');
-      const h = sha256(ecdh.computeSecret(unb64u(E.SKEY)));
-      out('PIN', (BigInt('0x' + h.toString('hex')) % 10000n).toString().padStart(4, '0'));
-      secret = h.subarray(0, 16);
+      ecdh.generateKeys();
+      out('CPRIV', ecdh.getPrivateKey('hex'));
+      out('CPUB', b64u(ecdh.getPublicKey(null, 'uncompressed')));
+      break;
     }
-    const r = aes(false, secret, unb64u(E.CHALLENGE));
-    out('SECRET', secret.toString('hex'));
-    out('CR', b64u(aes(true, secret, sha256(r))));
-  } else if (E.MODE === 'token') {
-    const raw = Buffer.from(E.BODY || '', 'base64');
-    const enc = /^application\/octet-stream/i.test(E.CT || '');
-    const j = JSON.parse((enc ? aes(false, Buffer.from(E.SECRET || '', 'hex'), raw) : raw).toString('utf8'));
-    const p = JSON.parse(unb64u(String(j.accessToken || '').split('.')[1]).toString('utf8') || '{}');
-    out('ENC', enc ? 1 : 0);
-    out('AT', j.accessToken || '');
-    out('RT', j.refreshToken || '');
-    out('TT', j.tokenType || '');
-    out('EXP', j.expiresIn ?? '');
-    out('CERT', j.serverCert ? 1 : 0);
-    // sha256 of the PEM of the serverCert, to compare with .tv30/tls/cert.pem.
-    out('CERTSHA', j.serverCert ? crypto.createHash('sha256').update(Buffer.from(j.serverCert, 'base64')).digest('hex') : '');
-    out('CLASS', p.class || '');
-    out('SUB', p.sub || '');
-  } else {
-    out('ERR', `MODE desconhecido: ${E.MODE}`);
+    case 'solve': {
+      let secret;
+      if (E.PM === 'qrcode') {
+        secret = sha256(unb64u(E.QR)).subarray(0, 16);
+      } else {
+        const ecdh = crypto.createECDH('prime256v1');
+        ecdh.setPrivateKey(E.CPRIV, 'hex');
+        const h = sha256(ecdh.computeSecret(unb64u(E.SKEY)));
+        out('PIN', (BigInt('0x' + h.toString('hex')) % 10000n).toString().padStart(4, '0'));
+        secret = h.subarray(0, 16);
+      }
+      const r = aes(false, secret, unb64u(E.CHALLENGE));
+      out('SECRET', secret.toString('hex'));
+      out('CR', b64u(aes(true, secret, sha256(r))));
+      break;
+    }
+    case 'token': {
+      const raw = Buffer.from(E.BODY || '', 'base64');
+      const enc = /^application\/octet-stream/i.test(E.CT || '');
+      const j = JSON.parse((enc ? aes(false, Buffer.from(E.SECRET || '', 'hex'), raw) : raw).toString('utf8'));
+      const p = JSON.parse(unb64u(String(j.accessToken || '').split('.')[1]).toString('utf8') || '{}');
+      out('ENC', enc ? 1 : 0);
+      out('AT', j.accessToken || '');
+      out('RT', j.refreshToken || '');
+      out('TT', j.tokenType || '');
+      out('EXP', j.expiresIn ?? '');
+      out('CERT', j.serverCert ? 1 : 0);
+      // sha256 of the PEM of the serverCert, to compare with
+      // .tv30/tls/cert.pem.
+      out('CERTSHA', j.serverCert ? crypto.createHash('sha256').update(Buffer.from(j.serverCert, 'base64')).digest('hex') : '');
+      out('CLASS', p.class || '');
+      out('SUB', p.sub || '');
+      break;
+    }
+    default:
+      out('ERR', `MODE desconhecido: ${E.MODE}`);
   }
 } catch (e) {
   out('ERR', String((e && e.message) || e).replace(/\s+/g, ' '));
