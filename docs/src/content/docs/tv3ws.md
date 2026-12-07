@@ -12,7 +12,8 @@ exige, está na documentação que a borda gera (`docker port edgegateway 8085`)
 
 ## Como recebe as chamadas
 
-- **Só pela borda.** As portas das APIs (44652 em HTTP e 44653 em HTTPS) existem só na rede do Docker.
+- **Só pela borda.** As portas das APIs (44652 em HTTP e 44653 em HTTPS) escutam numa rede que só a
+  borda alcança; nenhum outro container chega a elas.
   A chamada chega com a credencial e a versão já conferidas, e a borda informa a versão, a classe e o
   `clientid` do cliente nos cabeçalhos `X-TV30-*` ([Borda e credenciais](../borda-credenciais/#repasse-ao-serviço)).
 - **Emite, mas não confere, a credencial.** O access token sai do `/tv3/authorize` e do `/tv3/token`;

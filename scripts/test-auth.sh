@@ -904,16 +904,16 @@ wait_tv3ws() {
 # Any browser: CORS returns ACAO.
 AUTH_H=(-H "Origin: $OTHER_ORIGIN")
 
-# 44643 passes on to https://tv3ws:44653, which exists only with HTTPS in
-# tv3ws; without it, the cases passed on through it are skipped (the edge
-# errors there are not).
+# 44643 passes on to https://tv3ws-backend:44653, which exists only with
+# HTTPS in tv3ws; without it, the cases passed on through it are skipped (the
+# edge errors there are not).
 req GET "$H_EXT/health"
 if hdr X-Powered-By | grep -q Express; then
   EXT_OK=1
 else
   EXT_OK=0
   info "AVISO: a 44643 nao chega ao tv3ws (status=$ST): sem HTTPS_KEY/HTTPS_CERT no tv3ws/.env o"
-  info "       backend https://tv3ws:44653 nao existe. Casos de repasse pela 44643 serao PULADOS."
+  info "       backend https://tv3ws-backend:44653 nao existe. Casos de repasse pela 44643 serao PULADOS."
 fi
 # ext_skip <name>: true (and prints) if the case passed on through 44643
 # must be skipped.

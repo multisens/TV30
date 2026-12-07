@@ -26,10 +26,15 @@ mesmo `clientId` do broker, que derruba a conexão anterior.
 
 | `EDGE_VARIANT` | 44642 → | 44643 → | Quando |
 |---|---|---|---|
-| `linux` (padrão) | `tv3ws:44652` | `tv3ws:44653` | o tv3ws em container |
+| `linux` (padrão) | `tv3ws-backend:44652` | `tv3ws-backend:44653` | o tv3ws em container |
 | `windows` | `host.docker.internal:44654` | `host.docker.internal:44655` | o tv3ws no host, também no Linux |
 
 Com o tv3ws em container e a borda em `windows`, ou o contrário, a borda fica sem destino.
+
+**Com o tv3ws no host, a porta dele não é só da borda.** Em container, a 44652 e a 44653 escutam
+numa rede que só a borda alcança. No host, a 44654 e a 44655 atendem também os outros containers e
+os programas da própria máquina, sem passar pela borda: o que entra por ali não tem credencial
+validada nem classe de cliente. Teste a classificação de clientes com o tv3ws em container.
 
 ## Os comandos
 

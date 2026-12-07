@@ -114,7 +114,7 @@ acusa nos prefixos auditados.
 | Publicar num tópico novo | Declare o esquema do tópico em `infra/mqtt-broker/plugin/config/schemas.json` e reconstrua o broker. Mensagem fora do esquema, ou num tópico sem esquema, é recusada e não chega a quem assina. O exemplo do modelo já publica em tópico com esquema (`tv30/<nome>/exemplo/ping` e `pong`) | [Mensageria (MQTT)](../mensageria/#acrescentar-ou-mudar-um-esquema) |
 | Assinar um tópico que já existe | Consulte o tópico e o formato da mensagem | [Mensageria (MQTT)](../mensageria/) |
 | Guardar um dado novo no Redis | Declare a família de chaves em `infra/redis/schema.json`, com o componente como dono, e grave por uma função do Redis, que confere o formato. Cada chave tem um dono só | [Modelo de dados Redis](../modelo-redis/#o-esquema-na-escrita) |
-| Atender uma API da norma | Declare o componente como destino em `backends` de `infra/edgegateway/routes.json` e a rota com `"backend"` apontando para ele; reconstrua a borda. Quem confere as credenciais é a borda, e não o componente, que recebe a classe e a identidade do cliente em cabeçalhos | [Borda e credenciais](../borda-credenciais/#acrescentar-ou-mudar-uma-rota) |
+| Atender uma API da norma | Declare o componente como destino em `backends` de `infra/edgegateway/routes.json` e a rota com `"backend"` apontando para ele; reconstrua a borda. Ponha o componente também na rede `edge_backends`, com um apelido, use o apelido em `backends` e faça o componente escutar a porta da rota só nesse endereço: assim só a borda chega a ela. Quem confere as credenciais é a borda, e não o componente, que recebe a classe e a identidade do cliente em cabeçalhos | [Borda e credenciais](../borda-credenciais/#acrescentar-ou-mudar-uma-rota) |
 
 Por exemplo, um componente `meu-componente` na porta 8090 que atende uma rota do cliente local:
 
@@ -123,8 +123,8 @@ Por exemplo, um componente `meu-componente` na porta 8090 que atende uma rota do
   "tv3ws": { "...": "..." },
   "meu-componente": {
     "internal": {
-      "linux": "http://meu-componente:8090",
-      "windows": "http://meu-componente:8090"
+      "linux": "http://meu-componente-backend:8090",
+      "windows": "http://meu-componente-backend:8090"
     }
   }
 },
@@ -142,6 +142,26 @@ Por exemplo, um componente `meu-componente` na porta 8090 que atende uma rota do
 
 Uma rota que o cliente não local também usa precisa do endereço na superfície `external`, que pode
 ser o mesmo: a borda fala com o componente por HTTP na rede interna.
+
+No `docker-compose.yml` do componente, a rede da borda e o apelido; o servidor da rota escuta em
+`meu-componente-backend`, e não em `0.0.0.0`:
+
+```yaml
+services:
+  meu-componente:
+    networks:
+      ginga_net: {}
+      edge_backends:
+        aliases: [meu-componente-backend]
+
+networks:
+  ginga_net:
+    external: true
+    name: ginga_net
+  edge_backends:
+    external: true
+    name: edge_backends
+```
 
 ## Mostrar uma tela
 

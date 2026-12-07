@@ -32,6 +32,11 @@ when `aop-shell` and `tv3ws` are forked from it.
   Application, and EPG and ECG empty without Service Guide), each at the URL
   of the component it implements.
 
+### Fixed
+
+- The HTTP and HTTPS ports of tv3ws answer only the edge: any other container
+  of the stack is refused.
+
 ## [1.8.0] - 2026-12-03
 
 ### Added

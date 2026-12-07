@@ -22,7 +22,13 @@ services:
     build:
       context: ./tv3ws
     container_name: tv3ws
-    networks: [ginga_net]
+    networks:
+      # Redis, the broker and the published range of the remote-device
+      # WebSockets.
+      ginga_net: {}
+      # 44652 and 44653, reached only by edgegateway.
+      edge_backends:
+        aliases: [tv3ws-backend]
     ports:
       # 44652 and 44653 are not published. The range of the remote-device
       # WebSockets is published.
@@ -31,8 +37,9 @@ services:
       MQTT_HOST: mqtt-broker
       HTTP_PORT: 44652
       HTTPS_PORT: 44653
-      # Every interface inside the container.
-      TV3WS_LISTEN_HOST: "0.0.0.0"
+      # HTTP and HTTPS listen only on the address of tv3ws in edge_backends;
+      # the WebSockets listen on every interface.
+      TV3WS_LISTEN_HOST: tv3ws-backend
       # Receiver certificate.
       TV30_TLS_DIR: /tls
       # Host of the WebSocket returned by /tv3/remote-device.

@@ -186,7 +186,7 @@ const blocks: Block[] = [
         detailTitle: 'TV 3.0 WebServices (tv3ws)',
         detail: 'As APIs do Anexo C, menos as que a borda responde. Emite o accessToken, mas não '
             + 'confere a credencial: isso é da borda. As portas dele '
-            + '(44652 e 44653) só existem dentro da rede do Docker; os WebSockets dos dispositivos '
+            + '(44652 e 44653) só a borda alcança; os WebSockets dos dispositivos '
             + 'remotos ficam na faixa 45000 a 45199.',
     },
     {
