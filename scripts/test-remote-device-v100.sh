@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
 # test-remote-device-v100.sh: end-to-end test of version 100.0 of the Remote
 # device communication APIs (proposal v2 of C.6.15) through the edge, with
-# remote devices connected by WebSocket. Runs against the stack already up,
-# prints PASS/FAIL per case and exits != 0 if any fails.
+# remote devices and local clients connected by WebSocket in communication
+# sessions. Runs against the stack already up, prints PASS/FAIL per case and
+# exits != 0 if any fails.
 #
 # Usage: bash scripts/test-remote-device-v100.sh
 #
-# Needs Node.js 22 or later on the host (global WebSocket). Puts a test
-# client in clients:authorized through the function of the schema, issues
-# its access token with the secret of the edge and, at the end (trap EXIT),
-# removes the client and the devices it registered.
+# Needs Node.js 22 or later on the host (global WebSocket). Puts two test
+# clients in clients:authorized through the function of the schema, issues
+# their access tokens with the secret of the edge and, at the end (trap
+# EXIT), removes the clients and the devices they registered.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
 H_INT=${H_INT:-http://localhost:44642}
 RUN="$$$(date +%s)"
 CLIENT="tv30-test-rd100-$RUN"
+OTHER_CLIENT="tv30-test-rd100-b-$RUN"
 DEVICE_CLASS="tv30-test-rd100-$RUN"
 MIN_NODE_MAJOR=22
 TMP=$(mktemp -d)
@@ -37,8 +39,10 @@ env_of() { docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$1" | 
 # Test data: a direct write on purpose, since no service deletes a client,
 # so there is no function for it (the same as scripts/test-auth.sh).
 cleanup() {
-  rc DEL "client:$CLIENT" >/dev/null
-  rc SREM clients:authorized "$CLIENT" >/dev/null
+  for c in "$CLIENT" "$OTHER_CLIENT"; do
+    rc DEL "client:$c" >/dev/null
+    rc SREM clients:authorized "$c" >/dev/null
+  done
   rm -rf "$TMP"
 }
 
@@ -59,12 +63,14 @@ EDGE_ISSUER=$(env_of edgegateway JWT_ISSUER)
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-fcall tv30_client_authorize "$CLIENT" class standAlone refreshToken "tv30-test-rd100" \
-  || die "nao consegui autorizar o cliente de teste pela funcao"
+for c in "$CLIENT" "$OTHER_CLIENT"; do
+  fcall tv30_client_authorize "$c" class standAlone refreshToken "tv30-test-rd100" \
+    || die "nao consegui autorizar o cliente de teste $c pela funcao"
+done
 
 cat >"$TMP/test.mjs" <<'EOF'
 // Remote devices of 2.0 and of 100.0 registered and connected at the same
-// time, through the edge.
+// time, through the edge, and the communication sessions of 100.0.
 import { createHmac } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
@@ -99,21 +105,22 @@ function base64Url(value) {
 }
 
 // Access token of the test client, signed with the secret of the edge.
-function accessToken() {
+function accessToken(client) {
     const now = Math.floor(Date.now() / 1000);
     const header = base64Url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
     const payload = base64Url(JSON.stringify({
         iat: now, nbf: now, exp: now + 3600,
-        iss: process.env.ISSUER, sub: process.env.CLIENT, class: 'standAlone',
+        iss: process.env.ISSUER, sub: client, class: 'standAlone',
     }));
     const signature = createHmac('sha256', process.env.SECRET).update(`${header}.${payload}`).digest('base64url');
     return `${header}.${payload}.${signature}`;
 }
 
-const AUTH = { Authorization: `Bearer ${accessToken()}` };
+const AUTH = { Authorization: `Bearer ${accessToken(process.env.CLIENT)}` };
+const OTHER_AUTH = { Authorization: `Bearer ${accessToken(process.env.OTHER_CLIENT)}` };
 
-async function call(method, path, version, body) {
-    const headers = { ...AUTH };
+async function call(method, path, version, body, auth = AUTH) {
+    const headers = { ...auth };
     if (version) {
         headers['Accept-Version'] = version;
     }
@@ -131,13 +138,14 @@ async function call(method, path, version, body) {
     return { status: res.status, json, apiVersion: res.headers.get('API-Version') };
 }
 
-// Opens a WebSocket and keeps the messages it receives.
+// Opens a WebSocket and keeps the messages it receives and its close code.
 function connect(url) {
     const ws = new WebSocket(url);
     ws.received = [];
     ws.addEventListener('message', (event) => {
         ws.received.push(String(event.data));
     });
+    ws.closeCode = new Promise((resolve) => ws.addEventListener('close', (event) => resolve(event.code)));
     return new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error(`timeout opening ${url}`)), OPEN_TIMEOUT_MS);
         ws.addEventListener('open', () => {
@@ -151,17 +159,37 @@ function connect(url) {
     });
 }
 
-// Waits for a message of the socket that satisfies the predicate.
-async function waitMessage(ws, predicate) {
+// The JSON messages of the socket, in order; one that is not JSON is left
+// out.
+function jsonMessages(ws) {
+    const messages = [];
+    for (const text of ws.received) {
+        try {
+            messages.push(JSON.parse(text));
+        } catch {
+            continue;
+        }
+    }
+    return messages;
+}
+
+// Waits for a JSON message of the socket that satisfies the predicate.
+async function waitJson(ws, predicate) {
     const deadline = Date.now() + MESSAGE_TIMEOUT_MS;
     while (Date.now() < deadline) {
-        const found = ws.received.find(predicate);
+        const found = jsonMessages(ws).find(predicate);
         if (found !== undefined) {
             return found;
         }
         await new Promise((resolve) => setTimeout(resolve, 50));
     }
     return undefined;
+}
+
+// The close code of the socket, or 'timeout'.
+function closed(ws) {
+    const timeout = new Promise((resolve) => setTimeout(() => resolve('timeout'), MESSAGE_TIMEOUT_MS));
+    return Promise.race([ws.closeCode, timeout]);
 }
 
 async function main() {
@@ -193,9 +221,9 @@ async function main() {
         `status=${list20.status} corpo=${JSON.stringify(list20.json)}`);
     const list100 = await call('GET', listPath, '100.0');
     const devices100 = list100.json?.devices ?? [];
-    check('listagem 100.0: so o dispositivo da 100.0, com sequence, deviceId, paired e url',
+    check('listagem 100.0: so o dispositivo da 100.0, com sequence, deviceId e url, sem paired',
         list100.status === 200 && typeof list100.json?.sequence === 'number' && devices100.length === 1
-        && typeof devices100[0].deviceId === 'string' && devices100[0].paired === false && typeof devices100[0].url === 'string'
+        && typeof devices100[0].deviceId === 'string' && typeof devices100[0].url === 'string' && !('paired' in devices100[0])
         && !JSON.stringify(list100.json).includes(reg20.json.handle) && list100.apiVersion === '100.0',
         `status=${list100.status} api-version=${list100.apiVersion} corpo=${JSON.stringify(list100.json)}`);
 
@@ -220,21 +248,10 @@ async function main() {
     check('atualizacao na 100.0 do proprio registro -> 200 com o handle', update100.status === 200 && update100.json?.handle === reg100.json.handle,
         `status=${update100.status} corpo=${JSON.stringify(update100.json)}`);
 
-    // Communication pair through the local entry point of 100.0.
+    // Communication sessions through the local entry points of 100.0.
+    let device100 = dev100;
     if (devices100.length === 1) {
-        const client = await connect(devices100[0].url);
-        const formed = await waitMessage(dev100, (m) => m.includes('pairFormed'));
-        check('par formado: o dispositivo recebe pairFormed com clientType standAlone',
-            formed !== undefined && JSON.parse(formed).clientType === 'standAlone', `mensagens=${JSON.stringify(dev100.received)}`);
-        const paired = await call('GET', listPath, '100.0');
-        check('listagem 100.0 com o par formado: paired true', paired.json?.devices?.[0]?.paired === true, JSON.stringify(paired.json));
-        dev100.send('do-dispositivo');
-        const toClient = await waitMessage(client, (m) => m === 'do-dispositivo');
-        check('mensagem do dispositivo chega ao cliente local', toClient !== undefined, `mensagens=${JSON.stringify(client.received)}`);
-        client.send('do-cliente');
-        const toDevice = await waitMessage(dev100, (m) => m === 'do-cliente');
-        check('mensagem do cliente local chega ao dispositivo', toDevice !== undefined, `mensagens=${JSON.stringify(dev100.received)}`);
-        client.close();
+        device100 = await sessions(dev100, reg100.json.url, devices100[0].url, listPath);
     }
 
     // Deregistration in each version.
@@ -243,37 +260,104 @@ async function main() {
     const del20 = await call('DELETE', `/tv3/remote-device/${reg20.json.handle}`);
     check('DELETE na 2.0 do proprio registro -> 200 {}', del20.status === 200 && JSON.stringify(del20.json) === '{}', `status=${del20.status} corpo=${JSON.stringify(del20.json)}`);
     dev20.close();
-    dev100.close();
+    device100.close();
 
     await revocation(body, listPath);
 }
 
+// C.6.15.4 and C.6.15.5: two sessions with the device, the envelope, the
+// suspension and the resumption, and closeSession with block. Returns the
+// connection of the device that is open at the end.
+async function sessions(device, deviceUrl, url, listPath) {
+    const otherUrl = (await call('GET', listPath, '100.0', undefined, OTHER_AUTH)).json?.devices?.[0]?.url;
+    const client = await connect(url);
+    const opened = await waitJson(device, (m) => m.event === 'sessionOpened');
+    check('sessao formada: o dispositivo recebe sessionOpened com sessionId e clientType standAlone',
+        typeof opened?.sessionId === 'string' && opened.clientType === 'standAlone', `mensagens=${JSON.stringify(device.received)}`);
+    if (!opened || !otherUrl) {
+        return device;
+    }
+    const other = await connect(otherUrl);
+    const otherOpened = await waitJson(device, (m) => m.event === 'sessionOpened' && m.sessionId !== opened.sessionId);
+    check('duas sessoes ao mesmo tempo, cada uma com o seu sessionId', otherOpened !== undefined && otherUrl !== url,
+        `mensagens=${JSON.stringify(device.received)}`);
+
+    client.send(JSON.stringify({ from: 'client' }));
+    const wrapped = await waitJson(device, (m) => m.message?.from === 'client');
+    check('envelope: a mensagem do cliente chega ao dispositivo com o sessionId da sessao', wrapped?.sessionId === opened.sessionId,
+        `mensagens=${JSON.stringify(device.received)}`);
+    device.send(JSON.stringify({ sessionId: otherOpened?.sessionId, message: { to: 'other' } }));
+    device.send(JSON.stringify({ message: { to: 'all' } }));
+    const toOther = await waitJson(other, (m) => m.to === 'other');
+    const allOther = await waitJson(other, (m) => m.to === 'all');
+    const allClient = await waitJson(client, (m) => m.to === 'all');
+    const leaked = jsonMessages(client).some((m) => m.to === 'other');
+    check('envelope: com sessionId vai so aquela sessao, sem ele vai a todas, e chega sem o envelope',
+        toOther !== undefined && allOther !== undefined && allClient !== undefined && !leaked,
+        `cliente=${JSON.stringify(client.received)} outro=${JSON.stringify(other.received)}`);
+
+    device.close();
+    const suspended = await waitJson(client, (m) => m.event === 'sessionSuspended');
+    const otherSuspended = await waitJson(other, (m) => m.event === 'sessionSuspended');
+    check('queda do dispositivo: os clientes recebem sessionSuspended', suspended !== undefined && otherSuspended !== undefined,
+        `cliente=${JSON.stringify(client.received)} outro=${JSON.stringify(other.received)}`);
+    const back = await connect(deviceUrl);
+    const resumed = await waitJson(client, (m) => m.event === 'sessionResumed');
+    const otherResumed = await waitJson(other, (m) => m.event === 'sessionResumed');
+    const ids = jsonMessages(back).filter((m) => m.event === 'sessionResumed').map((m) => m.sessionId).sort();
+    check('volta do dispositivo: sessionResumed aos clientes e, ao dispositivo, de cada sessao com o mesmo sessionId',
+        resumed !== undefined && otherResumed !== undefined
+        && JSON.stringify(ids) === JSON.stringify([opened.sessionId, otherOpened?.sessionId].sort()),
+        `dispositivo=${JSON.stringify(back.received)}`);
+
+    back.send(JSON.stringify({ event: 'closeSession', sessionId: opened.sessionId, block: true }));
+    const code = await closed(client);
+    const ended = jsonMessages(client).find((m) => m.event === 'sessionEnded');
+    const closedNotice = await waitJson(back, (m) => m.event === 'sessionClosed' && m.sessionId === opened.sessionId);
+    check('closeSession com block: o cliente recebe blockedByDevice (4004) e o dispositivo, sessionClosed',
+        code === 4004 && ended?.reason === 'blockedByDevice' && closedNotice !== undefined,
+        `codigo=${code} cliente=${JSON.stringify(client.received)}`);
+    const again = await connect(url);
+    const againCode = await closed(again);
+    const refused = jsonMessages(again).find((m) => m.event === 'sessionRefused');
+    check('cliente bloqueado pelo dispositivo: a reconexao e recusada com refusedByDevice (4003)',
+        againCode === 4003 && refused?.reason === 'refusedByDevice', `codigo=${againCode} mensagens=${JSON.stringify(again.received)}`);
+    other.close();
+    return back;
+}
+
 // C.4.2.2 and C.4.4: the block of the client, published in place of the
 // Access Panel, removes the registrations it made in both versions and ends
-// its communication pair.
+// its sessions, closing its connection without a message; the device of
+// another client is told the end.
 async function revocation(body, listPath) {
     const reg20 = await call('POST', '/tv3/remote-device', undefined, body);
     const reg100 = await call('POST', '/tv3/remote-device', '100.0', body);
-    const dev100 = await connect(reg100.json.url);
+    const kept = await call('POST', '/tv3/remote-device', '100.0', body, OTHER_AUTH);
+    const device = await connect(kept.json.url);
     const list100 = await call('GET', listPath, '100.0');
     const client = await connect(list100.json.devices[0].url);
-    await waitMessage(dev100, (m) => m.includes('pairFormed'));
-    const clientClosed = new Promise((resolve) => client.addEventListener('close', (event) => resolve(event.code)));
+    await waitJson(device, (m) => m.event === 'sessionOpened');
 
     execFileSync('docker', ['exec', 'mqtt-broker', 'mosquitto_pub', '-q', '1', '-t', 'aop/access-panel/client-blocked', '-m', process.env.CLIENT]);
 
-    const code = await Promise.race([clientClosed, new Promise((resolve) => setTimeout(() => resolve('timeout'), MESSAGE_TIMEOUT_MS))]);
-    check('bloqueio do cliente: o par termina com 4002 (deviceUnavailable)', code === 4002, `codigo=${code}`);
-    const after20 = await call('GET', listPath);
-    const after100 = await call('GET', listPath, '100.0');
-    check('bloqueio do cliente: os registros que ele fez saem das duas versoes',
-        !JSON.stringify(after20.json).includes(reg20.json.handle) && (after100.json?.devices ?? []).length === 0,
+    const code = await closed(client);
+    const told = jsonMessages(client).some((m) => m.event === 'sessionEnded');
+    const closedNotice = await waitJson(device, (m) => m.event === 'sessionClosed');
+    check('bloqueio do cliente: a conexao dele fecha sem mensagem e o dispositivo recebe sessionClosed',
+        code !== 'timeout' && !told && closedNotice !== undefined, `codigo=${code} cliente=${JSON.stringify(client.received)}`);
+    const after20 = await call('GET', listPath, undefined, undefined, OTHER_AUTH);
+    const after100 = await call('GET', listPath, '100.0', undefined, OTHER_AUTH);
+    const handles100 = (after100.json?.devices ?? []).map((d) => d.deviceId);
+    check('bloqueio do cliente: os registros que ele fez saem das duas versoes, o do outro cliente fica',
+        !JSON.stringify(after20.json).includes(reg20.json.handle) && handles100.length === 1,
         `2.0=${JSON.stringify(after20.json)} 100.0=${JSON.stringify(after100.json)}`);
-    const gone20 = await call('DELETE', `/tv3/remote-device/${reg20.json.handle}`);
-    const gone100 = await call('DELETE', `/tv3/remote-device/${reg100.json.handle}`, '100.0');
+    const gone20 = await call('DELETE', `/tv3/remote-device/${reg20.json.handle}`, undefined, undefined, OTHER_AUTH);
+    const gone100 = await call('DELETE', `/tv3/remote-device/${reg100.json.handle}`, '100.0', undefined, OTHER_AUTH);
     check('bloqueio do cliente: os handles dos registros removidos dao 305', gone20.json?.error === 305 && gone100.json?.error === 305,
         `2.0=${JSON.stringify(gone20.json)} 100.0=${JSON.stringify(gone100.json)}`);
-    dev100.close();
+    await call('DELETE', `/tv3/remote-device/${kept.json.handle}`, '100.0', undefined, OTHER_AUTH);
+    device.close();
 }
 
 try {
@@ -287,5 +371,5 @@ EOF
 
 echo "== remote-device 2.0 e 100.0 pela borda ($H_INT) =="
 # The device entry point uses the self-signed certificate of the receiver.
-H_INT="$H_INT" DEVICE_CLASS="$DEVICE_CLASS" CLIENT="$CLIENT" SECRET="$EDGE_SECRET" ISSUER="$EDGE_ISSUER" \
+H_INT="$H_INT" DEVICE_CLASS="$DEVICE_CLASS" CLIENT="$CLIENT" OTHER_CLIENT="$OTHER_CLIENT" SECRET="$EDGE_SECRET" ISSUER="$EDGE_ISSUER" \
   NODE_TLS_REJECT_UNAUTHORIZED=0 node --no-warnings "$TMP/test.mjs"
