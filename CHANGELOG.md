@@ -26,6 +26,11 @@ when `aop-shell` and `tv3ws` are forked from it.
   the items in its record; the shell only shows it.
 - Media of the tuned service published by `aop-cc`, which serves the MPD on the
   object proxy; the shell plays it or the `initialMediaURL` of the launch.
+- The remote sensory effect renderer gets the messages of A.4.8.2: the
+  effect node (Table A.42) before its first action, then each action and each
+  property change as a node action (Table A.32); the type names of Tables A.42
+  and A.43 are the ones of A.3.19. The control request (C.6.16.3) is answered
+  when the renderer has notified every message.
 - Shell rewritten as a React single-page application: the TV page in
   components joined by an event bus, and the screens of the viewer journey
   prototype (profile manager, Application Catalog with groupings, Bootstrap
