@@ -57,7 +57,7 @@ OBJECT_PROXY_URL=http://127.0.0.1:8081/ APPS_DOMAIN=apps.localhost \
 JWT_SECRET=tv30-dev-secret-nao-usar-em-producao JWT_ISSUER=GenericIssuer \
 TV30_TLS_DIR=../.tv30/tls \
 SERVER_URL=localhost WS_PORT_MIN=45000 WS_PORT_MAX=45199 \
-LISTEN_ATTEMPTS=10 MAX_REGISTRATIONS=32 PING_INTERVAL_MS=15000 LOG_LEVEL=INFO \
+LISTEN_ATTEMPTS=10 MAX_REGISTRATIONS=32 MAX_SESSIONS_PER_DEVICE=30 SESSION_SUSPENSION_MS=60000 PING_INTERVAL_MS=15000 LOG_LEVEL=INFO \
 npm run dev
 ```
 
@@ -116,7 +116,7 @@ módulo está no ar.
 
 | Módulo | Obrigatórias | Também no host |
 |---|---|---|
-| tv3ws | `MQTT_HOST`, `REDIS_HOST`, `REDIS_PORT`, `SERVER_URL`, `JWT_SECRET`, `JWT_ISSUER`, `HTTP_PORT`, `HTTPS_PORT`, `WS_PORT_MIN`, `WS_PORT_MAX`, `LISTEN_ATTEMPTS`, `MAX_REGISTRATIONS`, `PING_INTERVAL_MS`, `OBJECT_PROXY_URL`, `APPS_DOMAIN` | `WS_PORT_MIN` e `WS_PORT_MAX` na faixa 45000–45199, que não colide com as outras portas. `LOG_LEVEL` é opcional (`ERROR`, o padrão, `INFO` ou `DEBUG`); outro valor impede a partida |
+| tv3ws | `MQTT_HOST`, `REDIS_HOST`, `REDIS_PORT`, `SERVER_URL`, `JWT_SECRET`, `JWT_ISSUER`, `HTTP_PORT`, `HTTPS_PORT`, `WS_PORT_MIN`, `WS_PORT_MAX`, `LISTEN_ATTEMPTS`, `MAX_REGISTRATIONS`, `MAX_SESSIONS_PER_DEVICE`, `SESSION_SUSPENSION_MS`, `PING_INTERVAL_MS`, `OBJECT_PROXY_URL`, `APPS_DOMAIN` | `WS_PORT_MIN` e `WS_PORT_MAX` na faixa 45000–45199, que não colide com as outras portas. `LOG_LEVEL` é opcional (`ERROR`, o padrão, `INFO` ou `DEBUG`); outro valor impede a partida |
 | aop-shell | `MQTT_HOST`, `REDIS_HOST` | `PORT` (8080) e `MQTT_WS_PORT`. `MQTT_HOST` é só o nome ou IP do broker, sem porta |
 
 Os dois módulos também leem um `.env` na própria pasta. A variável definida no shell vence.

@@ -52,6 +52,12 @@ services:
       LISTEN_ATTEMPTS: 10
       # Receiver limit on registered remote devices (version 100.0).
       MAX_REGISTRATIONS: 32
+      # Limit of simultaneous communication sessions of a remote device
+      # (version 100.0).
+      MAX_SESSIONS_PER_DEVICE: 30
+      # Duration of the suspension of the communication sessions of a remote
+      # device that lost its connection, in ms (version 100.0).
+      SESSION_SUSPENSION_MS: 60000
       # Interval of the keep-alive ping on the WebSockets, in ms (version
       # 100.0).
       PING_INTERVAL_MS: 15000
