@@ -14,39 +14,26 @@ when `aop-shell` and `tv3ws` are forked from it.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-08
+
 ### Added
 
 - Authorization history menu (C.4.2.2) in the shell: block, unblock and remove
-  each client, shown by its display-name; the client that loses its
-  authorization is announced to tv3ws.
+  each client, shown by its display-name.
 
 ### Changed
 
 - Application Catalog computed by `aop-cc`, with the order and the grouping of
-  the items in its record; the shell only shows it.
+  its items; the shell only shows it.
 - Media of the tuned service published by `aop-cc`, which serves the MPD on the
-  object proxy; the shell plays it or the `initialMediaURL` of the launch.
-- The remote sensory effect renderer gets the messages of A.4.8.2: the
-  effect node (Table A.42) before its first action, then each action and each
-  property change as a node action (Table A.32); the type names of Tables A.42
-  and A.43 are the ones of A.3.19. The control request (C.6.16.3) is answered
-  when the renderer has notified every message.
-- Communication sessions in API version 100.0 of the Remote Devices API
-  (C.6.15), in place of the communication pair: several sessions per device,
-  each with its `sessionId` in the envelope of the messages of the device,
-  suspended while the device is disconnected and resumed when it returns,
-  and closed by the device with `closeSession`, optionally blocking the
-  client (`blockedByDevice`, then `refusedByDevice`). Limit of sessions and
-  duration of the suspension in `MAX_SESSIONS_PER_DEVICE` and
-  `SESSION_SUSPENSION_MS`.
-- The sensory effect manager holds its own session with a remote renderer of
-  API version 100.0 and gets the session messages; a renderer that blocks it
-  leaves the list.
-- Shell rewritten as a React single-page application: the TV page in
-  components joined by an event bus, and the screens of the viewer journey
-  prototype (profile manager, Application Catalog with groupings, Bootstrap
-  Application, and EPG and ECG empty without Service Guide), each at the URL
-  of the component it implements.
+  object proxy.
+- Remote sensory effect renderer addressed in the messages of A.4.8.2.
+- Communication sessions (C.6.15) in place of the communication pair in API
+  version 100.0, set by `MAX_SESSIONS_PER_DEVICE` and `SESSION_SUSPENSION_MS`.
+- Sensory effect manager holds its own session with a remote renderer of API
+  version 100.0; a renderer that blocks it leaves the list.
+- Shell rewritten as a React single-page application, with each screen at the
+  URL of the component it implements.
 
 ### Removed
 
@@ -290,7 +277,8 @@ Version shown at SET Expo 2025.
 - MQTT topic explorer and remote device simulator.
 - NCL 360 application.
 
-[Unreleased]: https://github.com/multisens/TV30/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/multisens/TV30/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/multisens/TV30/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/multisens/TV30/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/multisens/TV30/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/multisens/TV30/compare/v1.5.0...v1.6.0
