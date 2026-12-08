@@ -31,11 +31,26 @@ when `aop-shell` and `tv3ws` are forked from it.
   property change as a node action (Table A.32); the type names of Tables A.42
   and A.43 are the ones of A.3.19. The control request (C.6.16.3) is answered
   when the renderer has notified every message.
+- Communication sessions in API version 100.0 of the Remote Devices API
+  (C.6.15), in place of the communication pair: several sessions per device,
+  each with its `sessionId` in the envelope of the messages of the device,
+  suspended while the device is disconnected and resumed when it returns,
+  and closed by the device with `closeSession`, optionally blocking the
+  client (`blockedByDevice`, then `refusedByDevice`). Limit of sessions and
+  duration of the suspension in `MAX_SESSIONS_PER_DEVICE` and
+  `SESSION_SUSPENSION_MS`.
+- The sensory effect manager holds its own session with a remote renderer of
+  API version 100.0 and gets the session messages; a renderer that blocks it
+  leaves the list.
 - Shell rewritten as a React single-page application: the TV page in
   components joined by an event bus, and the screens of the viewer journey
   prototype (profile manager, Application Catalog with groupings, Bootstrap
   Application, and EPG and ECG empty without Service Guide), each at the URL
   of the component it implements.
+
+### Removed
+
+- The `paired` field of the listing of remote devices in API version 100.0.
 
 ### Fixed
 

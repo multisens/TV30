@@ -39,6 +39,7 @@ só quando pedida:
 | API | 2.0 | 100.0 |
 |---|---|---|
 | registro, atualização, cancelamento e listagem de dispositivos remotos (C.6.15) | sim | sim |
+| sessões de comunicação com o dispositivo remoto, várias por dispositivo, com suspensão e retomada (C.6.15) | não | sim |
 | notificações (C.6.2) | não | sim |
 
 O código de cada versão de proposta fica numa pasta própria, `tv3ws/src/v100.0/`, com estado próprio.
@@ -56,11 +57,14 @@ norma estão em [Escopo, limites e decisões](../escopo/#onde-o-testbed-difere-d
 | arquivos da aplicação (C.6.4.7) | vale qualquer `appId` da BALD do serviço corrente, e não só o da aplicação em execução; a árvore são os arquivos do contexto da aplicação na S-TSID, recebidos ou não, com o tamanho declarado nela, mais as partes do pacote de entrada já recebido; o conteúdo vem pela comporta, e o arquivo ainda não recebido responde 305; a listagem sai por ordem de nome; sem serviço corrente, 300. O `appContextId` de cada `appId` e os arquivos de cada contexto são os que o `aop-cc` grava no Redis (`app:contexts` e `app:files`) |
 | atributos da emissora (C.6.14.5) | até 20 MB por perfil; quando algum valor muda, a TV mostra por 5 s "A emissora `<serviço>` atualizou os dados do perfil `<apelido>`", sem pedir confirmação |
 | avatar (C.6.14.6) | o `path` é o valor do campo `avatar` do perfil, como a C.6.14.2 o devolve |
-| dispositivos remotos (C.6.15) | cada registro abre um WebSocket numa porta da faixa 45000 a 45199; o ponto de entrada do dispositivo remoto sai em `wss://`, com o certificado do receptor |
+| dispositivos remotos (C.6.15) | cada registro abre um WebSocket numa porta da faixa 45000 a 45199; o ponto de entrada do dispositivo remoto sai em `wss://`, com o certificado do receptor. Na 100.0: até 30 sessões por dispositivo (`MAX_SESSIONS_PER_DEVICE`) e suspensão de 60 s (`SESSION_SUSPENSION_MS`); o cliente que reconecta durante a suspensão recebe `sessionSuspended`; a nova conexão do dispositivo com a anterior aberta mantém as sessões, sem mensagem; o cliente liberado pela revogação ou pelo fim da aplicação perde a conexão sem mensagem; a atualização que troca a classe vale como registro novo, com as sessões encerradas, `deviceId` novo e os bloqueios desfeitos; a mensagem binária ou que não é JSON é descartada |
 | efeitos sensoriais (C.6.16) | os renderizadores vêm do registro do gestor de efeitos sensoriais, no `aop-cc`: os locais e os dispositivos remotos da classe `sensory-effect`; o controle vai ao gestor, e sem resposta dele em 7 s a API responde o erro 200; o valor das propriedades do comando não é conferido |
 
-A mensagem de um dispositivo da classe `sensory-effect` vai ao gestor de efeitos sensoriais, pela
-mensageria, e também ao cliente local ligado a ele, se houver. Os casos do gestor estão em
+Na 2.0, a mensagem de um dispositivo da classe `sensory-effect` vai ao gestor de efeitos sensoriais,
+pela mensageria, e também ao cliente local ligado a ele, se houver. Na 100.0, o gestor tem uma sessão
+própria com o dispositivo, formada no primeiro comando dele, com o `clientType`
+`sensoryEffectManager`: recebe o que o dispositivo dirige a essa sessão ou a todas, e as mensagens de
+sessão que um cliente local receberia. Os casos do gestor estão em
 [aop-cc](../aop-cc/#efeitos-sensoriais).
 
 ## Dispositivo remoto e certificado

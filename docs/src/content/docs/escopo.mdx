@@ -130,6 +130,8 @@ Comportamentos implementados que não seguem a norma.
 | C.6.14.3 | Sem perfil corrente (entre a remoção do perfil corrente e a escolha de outro), responde 200 `{"id":""}`, caso que a norma não define |
 | C.6.15.5 | O cliente não local recebe o erro 106, e não o 107 que a Tabela C.80 lista para ele |
 | C.6.15.5 | O ponto de entrada local sai em `ws://`, e não em `wss://` |
+| C.6.15.4, versão 100.0 | O gestor de efeitos sensoriais ocupa uma sessão de comunicação com o dispositivo da classe `sensory-effect`, com o `clientType` `sensoryEffectManager`, fora dos dois valores que a proposta lista |
+| C.6.15.5, versão 100.0 | A sessão que o dispositivo encerra com bloqueio termina com o motivo `blockedByDevice`, que a proposta não tem: nela, o cliente só sabe do bloqueio na conexão seguinte |
 | B.5.1 | O `keydown` que a aplicação de emissora recebe é sintético (`isTrusted` falso), disparado pela ponte que a plataforma põe no documento. As teclas da Tabela B.1 sem equivalente no teclado, como `ColorF0Red` e `Info`, não chegam |
 | 7.2, 8.4.4, 10.1 | As tabelas LLS e os fragmentos SLS trafegam em JSON, campo a campo com os nomes da norma, e não no formato da norma; só a MPD é XML |
 

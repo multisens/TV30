@@ -146,10 +146,16 @@ bash scripts/test-remote-device-v100.sh
 - **Confere:** dispositivos da 2.0 e da 100.0 registrados e conectados ao mesmo tempo, pela borda:
   - cada versão lista só os seus registros, e o *handle* de uma dá 305 na outra;
   - a atualização e a remoção do próprio registro;
-  - o par de comunicação da 100.0 e a mensagem nos dois sentidos;
-  - o bloqueio do cliente, que fecha o par com 4002 e remove os registros dele nas duas versões.
-- **Mexe:** autoriza um cliente de teste em `clients:authorized` e, no fim, o remove com os
-  dispositivos que registrou.
+  - na 100.0, duas sessões de comunicação com o mesmo dispositivo, cada uma com o seu `sessionId`,
+    e a mensagem nos dois sentidos, no envelope `{sessionId, message}` do lado do dispositivo;
+  - a queda e a volta do dispositivo: os clientes recebem `sessionSuspended` e `sessionResumed`, e
+    o dispositivo recebe `sessionResumed` de cada sessão;
+  - o `closeSession` com `block`: o cliente recebe `blockedByDevice` (4004), e a reconexão dele é
+    recusada com `refusedByDevice` (4003);
+  - o bloqueio do cliente, que fecha a conexão dele sem mensagem, avisa o fim da sessão ao
+    dispositivo e remove os registros dele nas duas versões.
+- **Mexe:** autoriza dois clientes de teste em `clients:authorized` e, no fim, os remove com os
+  dispositivos que registraram.
 - **Precisa:** `edgegateway`, `tv3ws` e `redis` de pé, e Node 22 ou mais novo no computador.
 - **Passa:** PASS em todos os casos.
 

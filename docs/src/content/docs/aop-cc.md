@@ -142,7 +142,7 @@ Os valores padrão são os do perfil de receptor 4K@60.
 
 | Caso | O que o gestor faz |
 |---|---|
-| Renderizador remoto | É o dispositivo da classe `sensory-effect` registrado pela C.6.15, na versão 2.0 ou na 100.0. Ao conectar, o gestor pede as capacidades de cada tipo (Tabela A.43) |
+| Renderizador remoto | É o dispositivo da classe `sensory-effect` registrado pela C.6.15, na versão 2.0 ou na 100.0. Ao conectar, o gestor pede as capacidades de cada tipo (Tabela A.43). Na 100.0, o gestor fala com ele numa sessão de comunicação própria: a sessão suspensa, encerrada ou recusada dá erro 200 aos comandos em espera, e o renderizador que o dispositivo bloqueia sai da lista até o registro ser removido ou trocar de classe |
 | Renderizador local | É o que se registra em `aop/sensory-effect-renderers/<driverId>/registration`. Sai com o registro vazio, que é também a última vontade dele no broker |
 | Nomes de tipo | No registro, `SprayingType` e `FogType` (Tabela A.41) viram `SprayingEffect` e `FogEffect` (Tabela C.81). Nas mensagens ao renderizador remoto (Tabelas A.42 e A.43), os tipos têm os nomes da A.3.19, seja qual for o nome com que o dispositivo se registrou |
 | `preparationTime` | Chega em segundos do renderizador remoto (Tabela A.45) e é guardado em ms (Tabela C.81); o local já o informa em ms |
