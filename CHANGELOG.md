@@ -14,6 +14,13 @@ when `aop-shell` and `tv3ws` are forked from it.
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-09
+
+### Fixed
+
+- Error 106 to a non-local client with an expired access token on routes for
+  local clients only.
+
 ## [1.9.0] - 2026-12-08
 
 ### Added
@@ -277,7 +284,8 @@ Version shown at SET Expo 2025.
 - MQTT topic explorer and remote device simulator.
 - NCL 360 application.
 
-[Unreleased]: https://github.com/multisens/TV30/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/multisens/TV30/compare/v1.9.1...HEAD
+[1.9.1]: https://github.com/multisens/TV30/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/multisens/TV30/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/multisens/TV30/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/multisens/TV30/compare/v1.6.0...v1.7.0
