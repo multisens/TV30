@@ -628,6 +628,9 @@ out('BT_NONE', jwt({ alg: 'none', typ: 'JWT' }, ok, () => ''));
 out('AT_EXPIRED', jwt(H('HS256'),
   { iat: now - 7200, nbf: now - 7200, exp: now - 3600, iss: process.env.ISS, sub: process.env.SUB, class: 'standAlone' },
   hs('HS256', process.env.SECRET)));
+out('AT_EXPIRED_NL', jwt(H('HS256'),
+  { iat: now - 7200, nbf: now - 7200, exp: now - 3600, iss: process.env.ISS, sub: process.env.SUB, class: 'nonLocal' },
+  hs('HS256', process.env.SECRET)));
 // Within its period, but signed with another secret (tampered, for warn).
 out('AT_BADSIG', jwt(H('HS256'),
   { iat: now, nbf: now, exp: now + 3600, iss: process.env.ISS, sub: process.env.SUB, class: 'standAlone' },
@@ -1653,6 +1656,10 @@ for PM in qrcode kex; do
   # C.4.1.8).
   expect_err "$S [44642] GET /tv3/remote-device/devices/x (C.6.15.5, so cliente local)" 106 borda GET "$H_INT/tv3/remote-device/devices/x" "${NL_TOK[@]}"
   expect_err "$S [44643] GET /tv3/remote-device/devices/x (exclusiva do cliente local)" 106 borda GET "$H_EXT/tv3/remote-device/devices/x" "${NL_TOK[@]}"
+  # 100.0 (Table C.80): 106 to the non-local client, also with an expired
+  # access token.
+  expect_err "$S [44642] GET /tv3/remote-device/devices/x com 100.0" 106 borda GET "$H_INT/tv3/remote-device/devices/x" "${NL_TOK[@]}" -H 'Accept-Version: 100.0'
+  expect_err "$S [44642] GET /tv3/remote-device/devices/x com 100.0 e token expirado" 106 borda GET "$H_INT/tv3/remote-device/devices/x" -H "Authorization: Bearer $AT_EXPIRED_NL" -H 'Accept-Version: 100.0'
   # Notifications (C.6.2.2, C.6.2.3; only 100.0): the same rule.
   expect_err "$S [44642] GET /tv3/notifications/remote-device (100.0, so cliente local)" 106 borda GET "$H_INT/tv3/notifications/remote-device" "${NL_TOK[@]}" -H 'Accept-Version: 100.0'
   expect_err "$S [44643] GET /tv3/notifications/remote-device (exclusiva do cliente local)" 106 borda GET "$H_EXT/tv3/notifications/remote-device" "${NL_TOK[@]}" -H 'Accept-Version: 100.0'
@@ -1683,6 +1690,11 @@ done
 expect_pass "[44642] GET /tv3/remote-device/devices/x (C.6.15.5) pelo cliente local" GET "$H_INT/tv3/remote-device/devices/x" "${TOK[@]}"
 # 100.0 (proposal v2 of C.6.15) reaches tv3ws on the internal path /v100.0.
 expect_list_v100 "[44642] C.6.15.5 com 100.0 pelo local autonomo (classe e clientid repassados)" "${TOK[@]}"
+# 100.0 (Table C.80): 107 to the stand-alone client without a valid access
+# token.
+expect_err "[44642] C.6.15.5 com 100.0 sem token" 107 borda GET "$H_INT/tv3/remote-device/devices/x" -H 'Accept-Version: 100.0'
+expect_err "[44642] C.6.15.5 com 100.0 e token adulterado" 107 borda GET "$H_INT/tv3/remote-device/devices/x" -H "Authorization: Bearer $AT_TAMPER" -H 'Accept-Version: 100.0'
+expect_err "[44642] C.6.15.5 com 100.0 e token expirado" 107 borda GET "$H_INT/tv3/remote-device/devices/x" -H "Authorization: Bearer $AT_EXPIRED" -H 'Accept-Version: 100.0'
 # tv3ws keeps the running application in memory, and the suite restarts it:
 # the start of the test application is published again.
 app_state started || fail "inicio da aplicacao associada de teste nao publicado"
