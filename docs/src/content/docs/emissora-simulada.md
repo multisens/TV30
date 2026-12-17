@@ -67,6 +67,43 @@ Um serviço novo é uma pasta nova em `servicos/` e o `serviceId` na lista `serv
 passo a passo, numa pasta de emissão própria, está em
 [Pôr uma app de emissora no ar](../por-app-de-emissora-no-ar/).
 
+## Conferir uma pasta de emissão
+
+O `bcast-sim` confere uma pasta de emissão sem subir o testbed, com as mesmas regras que aplica ao
+carregá-la, as de cada declaração e as entre arquivos. Precisa do Node:
+
+```sh
+cd bcast-sim
+npm install
+npm run validate -- <pasta de emissão>
+```
+
+Cada recusa sai com o arquivo e o motivo, seguida dos canais, serviços e fluxos aceitos. Com alguma
+recusa, o comando termina com código 1.
+
+O esquema de cada declaração também está em JSON Schema, em `bcast-sim/schemas/`, com a descrição de
+cada campo. Num editor que o aceite, ele completa os nomes dos campos, marca o campo desconhecido e
+mostra a descrição. No VS Code, nas configurações do projeto que tem a pasta de emissão
+(`.vscode/settings.json`):
+
+```json
+{
+    "json.schemas": [
+        { "fileMatch": ["**/canais/*.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/canal.schema.json" },
+        { "fileMatch": ["**/servicos/*/servico.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/servico.schema.json" },
+        { "fileMatch": ["**/servicos/*/aplicacao.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/aplicacao.schema.json" },
+        { "fileMatch": ["**/servicos/*/carrossel.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/carrossel.schema.json" },
+        { "fileMatch": ["**/servicos/*/privacidade.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/privacidade.schema.json" },
+        { "fileMatch": ["**/servicos/*/fluxos/*.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/fluxo.schema.json" }
+    ]
+}
+```
+
+A associação é pelo caminho do arquivo, e não por um campo `$schema` na declaração: o `bcast-sim`
+recusa campo desconhecido. O esquema não traz as regras entre arquivos, que só o `npm run validate`
+confere. Todo arquivo `.json` em `fluxos/` é lido como declaração de fluxo; outros dados do serviço
+ficam fora dessa pasta.
+
 ## Os serviços de exemplo
 
 Todos no canal 10:
@@ -127,6 +164,8 @@ Os eventos de fluxo (`video/event`, repassados à aplicação como `stream_event
 ## Desenvolver e testar
 
 - Os testes (`npm test` e `npx tsc --noEmit`, em `bcast-sim/`): [Como testar](../como-testar/).
+- Mudou um esquema de declaração: `npm run export-schemas` regrava `schemas/`; um teste falha se os
+  arquivos ficarem desatualizados.
 
 As variáveis de ambiente, conferidas na partida:
 
@@ -151,4 +190,5 @@ As partes do código:
 | Arquivos dos serviços | `src/api/services` | no serviço |
 | Simulador ao vivo | `src/api/live`, `src/modules/streams` | no serviço |
 | Ferramenta de preparação | `src/prepare` | na linha de comando, uma vez por arquivo de origem |
+| Conferência da pasta e JSON Schema | `src/validate` | na linha de comando |
 | Leitura de ISO BMFF e checagens do fluxo | `src/media` | no simulador e na ferramenta |
