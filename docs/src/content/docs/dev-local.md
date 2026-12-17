@@ -65,7 +65,8 @@ npm run dev
   da borda.
 - `JWT_SECRET` e `JWT_ISSUER` têm de ser os da borda: os do `.env` da raiz, ou os padrões acima.
 - `TV30_TLS_DIR` liga o HTTPS na 44655. Sem ele, a 44643 da borda fica sem destino, e o ponto de
-  entrada do dispositivo remoto sai em `ws://`.
+  entrada do dispositivo remoto sai em `ws://`. Com ele, o `key.pem` e o `cert.pem` têm de existir
+  na pasta: sem eles, o tv3ws não sobe.
 
 ### Casca (aop-shell) no host
 

@@ -128,7 +128,9 @@ bash scripts/test-auth.sh
 - **Confere:** a decisão de credencial nas duas superfícies, em `warn` e em `enforce`. Isso cobre os
   códigos de erro, o 106 por superfície e classe de cliente, o CORS, a versão, o bind-token (C.6.8),
   o pareamento real do cliente não local, o cliente associado de verdade (a aplicação do serviço 1002,
-  lançada pelo `aop-cc` na origem dela) e o Redis ou o tv3ws parado.
+  lançada pelo `aop-cc` na origem dela) e o Redis ou o tv3ws parado. Na listagem de dispositivos
+  remotos, confere o 106 ao cliente não local nas versões 2.0 e 100.0, também com o token expirado,
+  e, na 100.0, o 107 ao cliente local autônomo sem token, com token adulterado e com token expirado.
 - **Mexe:** recria a borda, congela e para por alguns segundos o tv3ws e o Redis, grava chaves de
   teste e publica retidos. No fim, também com Ctrl+C, desfaz tudo e exige a auditoria do Redis vazia.
 - **Precisa:** `edgegateway`, `tv3ws`, `redis`, `mqtt-broker`, `aop-cc` e `bcast-sim` de pé: os
@@ -144,6 +146,8 @@ bash scripts/test-remote-device-v100.sh
 ```
 
 - **Confere:** dispositivos da 2.0 e da 100.0 registrados e conectados ao mesmo tempo, pela borda:
+  - o ponto de entrada `wss://` de cada versão apresenta o certificado da superfície HTTPS (44643),
+    pela impressão digital;
   - cada versão lista só os seus registros, e o *handle* de uma dá 305 na outra;
   - a atualização e a remoção do próprio registro;
   - na 100.0, duas sessões de comunicação com o mesmo dispositivo, cada uma com o seu `sessionId`,

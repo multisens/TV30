@@ -14,6 +14,12 @@ when `aop-shell` and `tv3ws` are forked from it.
 
 ## [Unreleased]
 
+### Changed
+
+- `tv3ws` refuses to start when `TV30_TLS_DIR` is set and its key or
+  certificate cannot be read, instead of falling back to `HTTPS_KEY` and
+  `HTTPS_CERT`.
+
 ## [1.9.1] - 2026-12-09
 
 ### Fixed
