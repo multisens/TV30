@@ -1656,6 +1656,9 @@ for PM in qrcode kex; do
   # C.4.1.8).
   expect_err "$S [44642] GET /tv3/remote-device/devices/x (C.6.15.5, so cliente local)" 106 borda GET "$H_INT/tv3/remote-device/devices/x" "${NL_TOK[@]}"
   expect_err "$S [44643] GET /tv3/remote-device/devices/x (exclusiva do cliente local)" 106 borda GET "$H_EXT/tv3/remote-device/devices/x" "${NL_TOK[@]}"
+  # 2.0: 106 also with an expired access token (Table C.1), not the 107 of
+  # Table C.80.
+  expect_err "$S [44642] GET /tv3/remote-device/devices/x com token expirado" 106 borda GET "$H_INT/tv3/remote-device/devices/x" -H "Authorization: Bearer $AT_EXPIRED_NL"
   # 100.0 (Table C.80): 106 to the non-local client, also with an expired
   # access token.
   expect_err "$S [44642] GET /tv3/remote-device/devices/x com 100.0" 106 borda GET "$H_INT/tv3/remote-device/devices/x" "${NL_TOK[@]}" -H 'Accept-Version: 100.0'

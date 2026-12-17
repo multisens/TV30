@@ -2,8 +2,9 @@
 # test-remote-device-v100.sh: end-to-end test of version 100.0 of the Remote
 # device communication APIs (proposal v2 of C.6.15) through the edge, with
 # remote devices and local clients connected by WebSocket in communication
-# sessions. Runs against the stack already up, prints PASS/FAIL per case and
-# exits != 0 if any fails.
+# sessions, and the certificate of the device entry point in 2.0 and 100.0.
+# Runs against the stack already up, prints PASS/FAIL per case and exits != 0
+# if any fails.
 #
 # Usage: bash scripts/test-remote-device-v100.sh
 #
@@ -15,6 +16,10 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 
 H_INT=${H_INT:-http://localhost:44642}
+# HTTPS surface of TV 3.0 WebServices; with EDGE_EXT_PUBLISH=44643 (the
+# number alone) Docker chooses the host port.
+EXT_PORT=$(docker port edgegateway 44643/tcp 2>/dev/null | head -1 | sed 's/.*://')
+H_EXT=${H_EXT:-https://localhost:${EXT_PORT:-44643}}
 RUN="$$$(date +%s)"
 CLIENT="tv30-test-rd100-$RUN"
 OTHER_CLIENT="tv30-test-rd100-b-$RUN"
@@ -73,8 +78,10 @@ cat >"$TMP/test.mjs" <<'EOF'
 // time, through the edge, and the communication sessions of 100.0.
 import { createHmac } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import tls from 'node:tls';
 
 const H = process.env.H_INT;
+const H_EXT = process.env.H_EXT;
 const DEVICE_CLASS = process.env.DEVICE_CLASS;
 const OPEN_TIMEOUT_MS = 5000;
 const MESSAGE_TIMEOUT_MS = 5000;
@@ -136,6 +143,24 @@ async function call(method, path, version, body, auth = AUTH) {
         json = text;
     }
     return { status: res.status, json, apiVersion: res.headers.get('API-Version') };
+}
+
+// SHA-256 fingerprint of the certificate that the server of the URL
+// presents.
+function fingerprint(url) {
+    const { hostname, port } = new URL(url);
+    return new Promise((resolve, reject) => {
+        const socket = tls.connect({ host: hostname, port: Number(port), rejectUnauthorized: false }, () => {
+            const certificate = socket.getPeerX509Certificate();
+            socket.end();
+            resolve(certificate?.fingerprint256);
+        });
+        socket.setTimeout(OPEN_TIMEOUT_MS, () => {
+            socket.destroy();
+            reject(new Error(`timeout on TLS to ${url}`));
+        });
+        socket.on('error', reject);
+    });
 }
 
 // Opens a WebSocket and keeps the messages it receives and its close code.
@@ -207,6 +232,18 @@ async function main() {
     }
     check('o ponto de entrada da 100.0 e por caminho (/rd/<token>) e o token difere do handle',
         /\/rd\/[^/]+$/.test(reg100.json.url) && !reg100.json.url.includes(reg100.json.handle), reg100.json.url);
+
+    // C.6.15.2, Table C.76: the wss:// entry point presents the certificate
+    // of the HTTPS server of TV 3.0 WebServices, in both versions.
+    const httpsPrint = await fingerprint(H_EXT);
+    const print20 = await fingerprint(reg20.json.url);
+    const print100 = await fingerprint(reg100.json.url);
+    check('certificado: o wss:// da 100.0 tem a impressao digital do servidor HTTPS',
+        reg100.json.url.startsWith('wss://') && print100 !== undefined && print100 === httpsPrint,
+        `url=${reg100.json.url} wss=${print100} https=${httpsPrint}`);
+    check('certificado: o wss:// da 2.0 tem a impressao digital do servidor HTTPS',
+        reg20.json.url.startsWith('wss://') && print20 !== undefined && print20 === httpsPrint,
+        `url=${reg20.json.url} wss=${print20} https=${httpsPrint}`);
 
     // Both devices connected.
     const dev20 = await connect(reg20.json.url);
@@ -369,7 +406,7 @@ console.log(`\n== ${passed} PASS, ${failed} FAIL ==`);
 process.exit(failed === 0 ? 0 : 1);
 EOF
 
-echo "== remote-device 2.0 e 100.0 pela borda ($H_INT) =="
+echo "== remote-device 2.0 e 100.0 pela borda ($H_INT; HTTPS em $H_EXT) =="
 # The device entry point uses the self-signed certificate of the receiver.
-H_INT="$H_INT" DEVICE_CLASS="$DEVICE_CLASS" CLIENT="$CLIENT" OTHER_CLIENT="$OTHER_CLIENT" SECRET="$EDGE_SECRET" ISSUER="$EDGE_ISSUER" \
+H_INT="$H_INT" H_EXT="$H_EXT" DEVICE_CLASS="$DEVICE_CLASS" CLIENT="$CLIENT" OTHER_CLIENT="$OTHER_CLIENT" SECRET="$EDGE_SECRET" ISSUER="$EDGE_ISSUER" \
   NODE_TLS_REJECT_UNAUTHORIZED=0 node --no-warnings "$TMP/test.mjs"
