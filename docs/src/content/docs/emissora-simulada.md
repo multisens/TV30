@@ -4,8 +4,8 @@ description: O bcast-sim, a emissora simulada do testbed - o que ele serve, como
 ---
 
 O `bcast-sim` faz o papel da emissora, fora do receptor. Ele serve, por HTTP, a sinalização da camada
-de transporte, os arquivos dos serviços e o vídeo ao vivo, e não publica nada na mensageria: quem vai
-buscar e distribui dentro da plataforma é o `aop-cc`. O que isso representa no mundo real está em
+de transporte, os arquivos dos serviços e o vídeo ao vivo. Quem vai buscar e distribui dentro da
+plataforma é o `aop-cc`. O que isso representa no mundo real está em
 [O que o testbed simula](../o-que-simula/), e o caminho do lado do receptor, em
 [Camada de transporte simulada](../camada-de-transporte/).
 

@@ -78,11 +78,11 @@ minha-emissao/
         1004/
             servico.json            a entrada da SLT, a BAM e a entrega
             fluxos/
-                minha-video.json    a declaração do fluxo de vídeo
-                minha-audio.json    a declaração do fluxo de áudio
+                meu-video.json      a declaração do fluxo de vídeo
+                meu-audio.json      a declaração do fluxo de áudio
             segmentos/
-                minha-video/        init.mp4, seg-000000.m4s, seg-000001.m4s…
-                minha-audio/        init.mp4, seg-000000.m4s, seg-000001.m4s…
+                meu-video/          init.mp4, seg-000000.m4s, seg-000001.m4s…
+                meu-audio/          init.mp4, seg-000000.m4s, seg-000001.m4s…
             carrossel.json          o carrossel: o que passa pelo ar e de quanto em quanto tempo
             aplicacao.json          as aplicações do serviço, que viram a BALD
             arquivos/
@@ -92,8 +92,8 @@ minha-emissao/
 ```
 
 O nome de cada pasta e de cada arquivo tem de bater com o que está dentro dele: `servicos/1004/`
-tem `serviceId` 1004, `canais/10.json` tem `bsid` 10, e `fluxos/minha-video.json` e
-`segmentos/minha-video/` são do fluxo de `streamId` `minha-video`. Por banda larga, não há
+tem `serviceId` 1004, `canais/10.json` tem `bsid` 10, e `fluxos/meu-video.json` e
+`segmentos/meu-video/` são do fluxo de `streamId` `meu-video`. Por banda larga, não há
 `carrossel.json`, e a aplicação fica no servidor dela.
 
 ## Escolher a entrega
@@ -126,7 +126,15 @@ serviço; escolha uma.
    ```
 
    Um canal de 6 MHz (`bandwidth`) mostra no máximo quatro serviços no catálogo; para mais, use outro
-   canal, num `canais/<bsid>.json` novo.
+   canal, num `canais/<bsid>.json` novo, com estes campos:
+
+   | Campo | O que é | Valores |
+   |---|---|---|
+   | `bsid` | o canal RF; o mesmo do nome do arquivo | inteiro de 0 a 65535 |
+   | `bandwidth` | a largura de banda, em MHz; dá quantos serviços pelo ar do canal o catálogo mostra | 6 (quatro), 7 (cinco) ou 8 (seis) |
+   | `bamtGroupingType` | se os serviços do canal aparecem no catálogo como um cartão só | `noGrouping`: cada um no seu cartão; `mandatoryGrouping`: sempre num cartão só; `optionalGrouping`: num cartão só quando o catálogo não cabe expandido |
+   | `services` | os `serviceId` do canal; cada serviço fica num canal só | pelo menos um |
+   | `llsCyclePeriod` | de quanto em quanto tempo, em ms, o `aop-cc` busca a LLS | até 5000, o padrão |
 
 3. **Escreva a entrada do serviço**, em `servico.json`:
 
@@ -181,21 +189,21 @@ serviço; escolha uma.
    cd <testbed>/bcast-sim
    npm install
    npm run prepare-content -- --source <arquivo de vídeo> --services-dir ~/minha-emissao/servicos \
-       --service-id 1004 --video-stream-id minha-video --audio-stream-id minha-audio
+       --service-id 1004 --video-stream-id meu-video --audio-stream-id meu-audio
    ```
 
    Sem eles, reaproveite os segmentos do 1002 com nomes novos:
 
    ```bash
    cd 1004
-   mv segmentos/broadcast-video segmentos/minha-video
-   mv segmentos/broadcast-audio segmentos/minha-audio
-   mv fluxos/broadcast-video.json fluxos/minha-video.json
-   mv fluxos/broadcast-audio.json fluxos/minha-audio.json
+   mv segmentos/broadcast-video segmentos/meu-video
+   mv segmentos/broadcast-audio segmentos/meu-audio
+   mv fluxos/broadcast-video.json fluxos/meu-video.json
+   mv fluxos/broadcast-audio.json fluxos/meu-audio.json
    ```
 
-   e troque, nos dois `fluxos/*.json`, `broadcast-video` por `minha-video` e `broadcast-audio` por
-   `minha-audio` em `streamId`, `componentTag` e `audioStreamId`. O vídeo continua mostrando o número
+   e troque, nos dois `fluxos/*.json`, `broadcast-video` por `meu-video` e `broadcast-audio` por
+   `meu-audio` em `streamId`, `componentTag` e `audioStreamId`. O vídeo continua mostrando o número
    1002, que está gravado nos segmentos.
 
 5. **Ponha a aplicação no pacote.** Copie a pasta da aplicação para `arquivos/`, com o nome do
@@ -226,17 +234,17 @@ serviço; escolha uma.
            {
                "tsi": 12,
                "cyclePeriod": 1000,
-               "fileTemplate": "live/minha-video/seg/$TOI$.m4s",
+               "fileTemplate": "live/meu-video/seg/$TOI$.m4s",
                "files": [
-                   { "contentLocation": "live/minha-video/init.mp4", "contentType": "video/mp4" }
+                   { "contentLocation": "live/meu-video/init.mp4", "contentType": "video/mp4" }
                ]
            },
            {
                "tsi": 14,
                "cyclePeriod": 1000,
-               "fileTemplate": "live/minha-audio/seg/$TOI$.m4s",
+               "fileTemplate": "live/meu-audio/seg/$TOI$.m4s",
                "files": [
-                   { "contentLocation": "live/minha-audio/init.mp4", "contentType": "audio/mp4" }
+                   { "contentLocation": "live/meu-audio/init.mp4", "contentType": "audio/mp4" }
                ]
            }
        ]
@@ -252,6 +260,15 @@ serviço; escolha uma.
    | `maxExpiresDelta` | por quantos segundos, contados do início da passagem, o arquivo continua valendo; sem ele, não vence |
    | `contentLocation` | o caminho do arquivo em `arquivos/`; `multipart/related` faz da pasta um pacote de entrada |
    | `fileTemplate` | só nos fluxos de vídeo e de áudio: o caminho dos segmentos, com `$TOI$` no lugar do número; o único arquivo do fluxo é o `init.mp4` |
+
+   O `tsi` só identifica o fluxo: qualquer inteiro serve, desde que não se repita no serviço. Convém
+   evitar o 0, que na ROUTE é o do canal da SLS (ATSC A/331, 7.1). Os valores acima (10, 12, 14) são
+   os do 1002 e podem ser copiados.
+
+   O `cyclePeriod` de um fluxo de aplicação é o tempo que ela leva para chegar a quem acabou de
+   sintonizar: entre um e dois loops. Para desenvolver, 5000 a 10000 bastam; em fluxo com mais de um
+   arquivo, cada um passa numa fatia do loop. Nos fluxos de vídeo e de áudio, o loop só leva o
+   `init.mp4`, e 1000 o deixa disponível quase de imediato.
 
    Um arquivo solto, que a aplicação busca pelo caminho, vai num fluxo próprio, com o
    `contentType` dele, como o `aviso.txt` do 1002. Um `cyclePeriod` maior deixa a aplicação mais
@@ -285,6 +302,24 @@ serviço; escolha uma.
    | `lctTSIRef` | os fluxos do carrossel que trazem os arquivos da aplicação | os `tsi` do carrossel |
 
    Os arquivos soltos que a aplicação usa entram com o `tsi` do fluxo deles em `lctTSIRef`.
+
+   O `appContextId` e o `appId` devem ficar estáveis: um `appContextId` novo é outro contexto, com
+   origem e cache próprios, e o anterior se perde. O `bcastEntryPackageUrl` e o `bcastEntryPointUrl`
+   são relativos, sem `/` inicial.
+
+   A BALD tem outros campos, opcionais, que o `bcast-sim` aceita e repassa (ABNT NBR 25608, 10.1.2,
+   Tabela 10):
+
+   | Campo | O que o testbed faz com ele |
+   |---|---|
+   | `validFrom`, `validUntil` | a aplicação só é lançada dentro da janela, e é encerrada quando ela fecha; data em ISO 8601 |
+   | `clearAppContextCacheDate` | os arquivos do cache do contexto com `Last-Modified` anterior a essa data são apagados e não entram de novo; data em ISO 8601 |
+   | `appIcon` | o ícone da aplicação, um SVG em `arquivos/` |
+   | `targetApplication` | aceito e ignorado |
+   | `bbandEntryPointUrl` | a aplicação por banda larga ([O serviço por banda larga](#o-serviço-por-banda-larga)) |
+
+   Sem `validFrom` nem `validUntil`, a aplicação vale sempre. Datas relativas, como "agora", não
+   existem na declaração: escreva o instante.
 
 </Steps>
 
