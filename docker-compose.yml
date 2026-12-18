@@ -174,6 +174,9 @@ services:
       CACHE_PORT: 8082
       CACHE_QUOTA_BYTES: ${CACHE_QUOTA_BYTES:-112000000}
       CACHE_TOTAL_BYTES: ${CACHE_TOTAL_BYTES:-500000000}
+      # The page of the graphics layer of an NCL application: the Player of
+      # the NCL engine, as the browser reaches it.
+      NCL_PLAYER_URL: http://localhost:${NCL_PLAYER_PUBLIC_PORT:-8083}/
       # Platform capabilities and attributes (ABNT NBR 25608, 7.7): the
       # three of the Device-* headers of /manifest are required, with these
       # defaults; the others are absent unless set (root .env).
@@ -240,13 +243,21 @@ services:
     networks: [ginga_net]
     environment:
       BROKER_URL: tcp://mqtt-broker:1883
-      SERVICE_ID: ${NCL_SERVICE_ID:-urn:sbtvd:tv3.0:service:1001}
-      NCL_LIFECYCLE: dynamic
+      # Follows the running application announced by aop-cc and read from
+      # session:current-app.
+      NCL_LIFECYCLE: tv30
+      REDIS_URL: redis://redis:6379
+      # The application origins (ctx-<h>.<APPS_DOMAIN>) resolve only in the
+      # browser: inside the network, the document is asked of the object
+      # proxy of aop-cc, which serves each origin by its Host.
+      HTTP_PROXY: http://aop-cc:8081
       # A <body> waits for the Display record of the Player.
       NCL_PLAYER: expected
     depends_on:
       mqtt-broker:
         condition: service_started
+      redis:
+        condition: service_healthy
     restart: unless-stopped
 
   # Player of the Ginga-NCL engine: the base device of the NCL application,
