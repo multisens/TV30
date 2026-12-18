@@ -3,8 +3,6 @@ import type { TreeEntry, NameTree } from './name-tree.ts';
 
 const OUT_OF_SCHEMA = 'fora do esquema';
 const DIRECT_WRITE = 'nenhuma: escrita direta, fora do esquema';
-const NO_WRITER = 'sem escritor';
-const DECLARED_ONLY = 'nenhuma: família só declarada, sem escritor no testbed';
 const NONE = '—';
 
 interface KeyFacts {
@@ -12,10 +10,8 @@ interface KeyFacts {
     type: string;
     writer: string;
     reader: string;
-    // Empty for a key outside the schema or only declared.
+    // Empty for a key outside the schema.
     functions: string[];
-    // In the schema, with its owner outside the testbed.
-    declaredOnly?: boolean;
     holds: string;
 }
 
@@ -23,10 +19,7 @@ function family(facts: KeyFacts): TreeEntry {
     const badges = [facts.type];
     const inSchema = facts.functions.length > 0;
     let functions = facts.functions.map((name) => `<code>${name}</code>`).join(', ');
-    if (facts.declaredOnly === true) {
-        badges.push(NO_WRITER);
-        functions = DECLARED_ONLY;
-    } else if (!inSchema) {
+    if (!inSchema) {
         badges.push(OUT_OF_SCHEMA);
         functions = DIRECT_WRITE;
     }
@@ -120,13 +113,14 @@ export const redisKeys: NameTree = {
         family({
             name: 'app:doc-nodes:{serviceContextId}',
             type: 'HASH',
-            writer: 'o formatador Ginga-NCL, que não existe no testbed',
+            writer: '<code>ncl-engine</code>, a cada inventário de nós que publica',
             reader: '<code>tv3ws</code>, quando a aplicação entra',
-            functions: [],
-            declaredOnly: true,
-            holds: 'Os nós do documento de cada aplicação do contexto, por <code>appId</code>: uma '
-                + 'lista JSON de <code>{id, type, mimeType, device}</code>. O <code>tv3ws</code> associa '
-                + 'cada nó ao dispositivo remoto que o apresenta.',
+            functions: ['tv30_doc_nodes_write', 'tv30_doc_nodes_remove', 'tv30_doc_nodes_clear'],
+            holds: 'Os nós do documento de cada aplicação NCL em execução, por <code>appId</code>: uma '
+                + 'lista JSON de <code>{id, type, mimeType, src, device}</code>, a mesma do inventário '
+                + 'em <code>.../doc/nodes</code>. Sai no fim da aplicação e é limpa na partida do '
+                + '<code>ncl-engine</code>. O <code>tv3ws</code> associa a um dispositivo remoto o nó '
+                + 'cujo <code>device</code> é o <code>handle</code> dele.',
         }),
         family({
             name: 'avatar:{name}',

@@ -30,11 +30,17 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
   sound.
 - Broker schema keys may have levels after `#` (`a/#/b`), with a schema for
   each topic the NCL engine and its Player publish.
+- The NCL engine keeps the nodes of the document of the running application
+  in `app:doc-nodes:{serviceContextId}`, from the node inventory it publishes,
+  through the new `tv30_doc_nodes_*` functions.
 
 ### Changed
 
 - `session:current-app` also keeps the `appType` and the `entryPointUrl` of
   the running application.
+- The nodes of `app:doc-nodes:{serviceContextId}` carry the `src` of a media
+  node, and its `mimeType` and `device` only where the node has them; `device`
+  is the value of the `device` property of the node.
 - `tv3ws` refuses to start when `TV30_TLS_DIR` is set and its key or
   certificate cannot be read, instead of falling back to `HTTPS_KEY` and
   `HTTPS_CERT`.
