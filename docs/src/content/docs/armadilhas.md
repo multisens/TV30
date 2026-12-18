@@ -69,5 +69,3 @@ problema já apareceu, comece por [Solução de problemas](../troubleshooting/).
   ([aop-shell](../aop-shell/#aplicações-de-emissora)).
 - **Com o QR code, o PIN ou um aviso na tela, a tecla segue para a aplicação.** Só o pop-up de sim
   ou não toma as teclas ([aop-shell](../aop-shell/#pop-ups)).
-- **Aplicações NCL não são lançadas.** A casca lança só as `TV30-Ginga-HTML5`
-  ([aop-shell](../aop-shell/#aplicações-de-emissora)).

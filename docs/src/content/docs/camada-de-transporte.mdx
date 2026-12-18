@@ -157,7 +157,9 @@ antigo. Toda leitura conta como acesso. As chaves estão em
 ## O ciclo de vida
 
 O gerente de ciclo de vida, no `aop-cc`, lê a BALD do serviço sintonizado e decide que aplicação fica
-na camada de gráficos. Conta só a entrada `TV30-Ginga-HTML5` dentro de `validFrom` e `validUntil`.
+na camada de gráficos. Contam as entradas `TV30-Ginga-HTML5` e `TV30-Ginga-NCL` dentro de `validFrom` e
+`validUntil`. A aplicação NCL abre na camada de gráficos o Player do motor Ginga-NCL, e o motor executa
+o documento do ponto de entrada.
 
 | `controlCode` | O que o gerente faz |
 |---|---|

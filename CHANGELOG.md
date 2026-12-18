@@ -6,16 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Entries cover the testbed as a whole, including changes delivered through the
-`tv3ws`, `infra`, `aop-shell`, `aop-cc` and `bcast-sim` submodules. Up to 1.0.0
-the testbed lived in a single repository, GingaDistrib (Ginga Distributed
-Framework). From 1.1.0 the TV30 monorepo aggregates the components, and
-GingaDistrib remains the home of the AoP and the CC WebServices until 1.2.0,
-when `aop-shell` and `tv3ws` are forked from it.
+`tv3ws`, `infra`, `aop-shell`, `aop-cc`, `bcast-sim` and `ginga-ncl`
+submodules. Up to 1.0.0 the testbed lived in a single repository, GingaDistrib
+(Ginga Distributed Framework). From 1.1.0 the TV30 monorepo aggregates the
+components, and GingaDistrib remains the home of the AoP and the CC
+WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
 
 ## [Unreleased]
 
+### Added
+
+- The Ginga-NCL engine and its Player run in the testbed (`ginga-ncl`
+  submodule). An NCL application of the BALD (`TV30-Ginga-NCL`) is launched
+  like an HTML5 one: the graphics layer opens the Player, and the engine runs
+  the document of the entry point and follows each change of application and
+  of service.
+- Example service 1004, with an NCL application delivered by the carousel.
+- Broker schema keys may have levels after `#` (`a/#/b`), with a schema for
+  each topic the NCL engine and its Player publish.
+
 ### Changed
 
+- `session:current-app` also keeps the `appType` and the `entryPointUrl` of
+  the running application.
 - `tv3ws` refuses to start when `TV30_TLS_DIR` is set and its key or
   certificate cannot be read, instead of falling back to `HTTPS_KEY` and
   `HTTPS_CERT`.

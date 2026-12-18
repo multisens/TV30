@@ -172,12 +172,15 @@ export const mqttTopics: NameTree = {
         topic({
             name: 'aop/application-lifecycle-manager/graphics-application',
             publisher: '<code>aop-cc</code>',
-            subscriber: 'casca',
+            subscriber: 'casca, <code>ncl-engine</code>',
             retained: 'sim',
             schema: true,
             carries: 'A aplicação de emissora da camada de gráficos: '
-                + '<code>{serviceContextId, appId, origin, url}</code>. Vazio: a Bootstrap Application '
-                + 'do serviço sintonizado volta.',
+                + '<code>{serviceContextId, appId, origin, url}</code>, com <code>url</code> a página '
+                + 'que a camada carrega: o ponto de entrada da aplicação HTML5, ou o Player do motor '
+                + 'Ginga-NCL com o <code>service_id</code> da aplicação NCL. Vazio: a Bootstrap '
+                + 'Application do serviço sintonizado volta. O <code>ncl-engine</code> o segue e lê a '
+                + 'aplicação em <code>session:current-app</code>.',
         }),
         topic({
             name: 'aop/application-lifecycle-manager/present-applications',
@@ -208,13 +211,31 @@ export const mqttTopics: NameTree = {
                 + 'O <code>tv3ws</code> libera os recursos do cliente e o esquece.',
         }),
         topic({
+            name: 'aop/<sid>/currentApp',
+            publisher: '<code>ncl-engine</code>',
+            subscriber: '<code>ncl-player</code>',
+            retained: 'sim',
+            schema: true,
+            carries: 'O <code>appId</code> da aplicação NCL em execução no serviço <code>&lt;sid&gt;</code> '
+                + '(o <code>serviceContextId</code>). Vazio: nenhuma aplicação NCL nesse serviço.',
+        }),
+        topic({
+            name: 'aop/<sid>/<appId>/path',
+            publisher: '<code>ncl-engine</code>',
+            subscriber: '<code>ncl-player</code>',
+            retained: 'sim',
+            schema: true,
+            carries: 'A URL da pasta do documento principal da aplicação NCL, contra a qual o Player '
+                + 'resolve a mídia. Vazio: a aplicação terminou.',
+        }),
+        topic({
             name: 'aop/<sid>/<appId>/doc/…',
-            publisher: '<code>tv3ws</code>',
-            subscriber: '<code>tv3ws</code>',
-            retained: 'misto: <code>.../user</code> e <code>.../value</code> retidos, '
-                + '<code>.../eventNotification</code> não',
-            schema: false,
-            carries: 'O estado dos nós do documento da aplicação, trocado com os dispositivos remotos.',
+            publisher: '<code>ncl-engine</code>, <code>ncl-player</code>',
+            subscriber: '<code>ncl-engine</code>, <code>ncl-player</code>, <code>tv3ws</code>',
+            retained: 'misto, conforme a folha; o inventário de nós (<code>.../doc/nodes</code>) é retido',
+            schema: true,
+            carries: 'O documento da aplicação NCL em execução: o inventário de nós, o estado, as ações e '
+                + 'os relatos de cada nó, com um esquema por folha.',
         }),
         topic({
             name: 'aop/remote-devices/sensory-effect/registry',

@@ -94,7 +94,7 @@ const blocks: Block[] = [
         id: 'bcast-sim',
         kind: 'node',
         title: 'bcast-sim',
-        subtitle: 'três serviços',
+        subtitle: 'quatro serviços',
         x: 22,
         y: 205,
         width: 116,

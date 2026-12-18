@@ -15,7 +15,7 @@ especifica. Tudo o que fica em volta dela — a emissora, o aparelho de TV, o co
 | O software do fabricante, que aciona a plataforma | Não existe: abrir a página da TV entrega o controle à plataforma |
 | A tela da TV | Uma página no navegador, em `http://localhost:8080` |
 | O controle remoto | O teclado: setas, Enter e Esc |
-| A emissora, transmitindo pelo ar | O container `bcast-sim`, com três serviços de exemplo no canal 10: um de banda larga (1001), um de radiodifusão (1002) e um com aplicação guardada no receptor (1003) |
+| A emissora, transmitindo pelo ar | O container `bcast-sim`, com quatro serviços de exemplo no canal 10: um de banda larga (1001), um de radiodifusão (1002), um com aplicação NCL (1004) e um com aplicação guardada no receptor (1003) |
 | O programa ao vivo | Um vídeo pré-gravado, repetido em loop e servido como transmissão ao vivo, em HLS e em DASH, com a mesma linha de tempo |
 | A sinalização dos serviços, na camada de transporte | Servida pela emissora por HTTP e buscada pelo receptor, como na norma: a SLT e a BAMT de cada canal e, por serviço, USBD, S-TSID, MPD e BALD. Só a MPD tem a forma da norma; as demais vão em JSON, campo a campo com os nomes da norma |
 | Os arquivos das aplicações, entregues pelo ar | Um carrossel simulado: cada arquivo só fica disponível depois de passar no ciclo declarado, e vence no prazo da S-TSID. A comporta do receptor conta as passagens pelo relógio |

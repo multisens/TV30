@@ -136,7 +136,7 @@ Os valores padrão são os do perfil de receptor 4K@60.
 | Troca de serviço | Encerra a aplicação no ar |
 | Troca de aplicação | O fim da que sai é publicado antes do início da que entra |
 | Partida | Limpa `origins:associated` e `session:current-app` |
-| Tipo de aplicação | Só `TV30-Ginga-HTML5` é lançada |
+| Tipo de aplicação | `TV30-Ginga-HTML5` abre o ponto de entrada na camada de gráficos; `TV30-Ginga-NCL` abre o Player do motor Ginga-NCL com o serviço da aplicação, e o motor executa o documento |
 
 ### Efeitos sensoriais
 
@@ -195,6 +195,7 @@ As variáveis de ambiente, conferidas na partida:
 | `OBJECT_PROXY_PORT` | A porta da comporta; a aquisição a alcança em `127.0.0.1` |
 | `OBJECT_PROXY_PUBLIC_PORT` | A mesma porta, como o navegador a alcança, nas origens das aplicações e nas URLs dos eventos |
 | `APPS_DOMAIN` | O domínio das origens das aplicações, como `apps.localhost` |
+| `NCL_PLAYER_URL` | A página do Player do motor Ginga-NCL, como o navegador a alcança, absoluta e terminada em `/` |
 | `CACHE_PORT` | A porta das rotas do cache, alcançada em `127.0.0.1` |
 | `CACHE_QUOTA_BYTES` | A quota do cache por contexto de serviço DTV (padrão 112000000) |
 | `CACHE_TOTAL_BYTES` | O total do cache (padrão 500000000) |

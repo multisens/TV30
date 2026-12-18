@@ -78,10 +78,13 @@ export const redisKeys: NameTree = {
             name: 'session:current-app',
             type: 'HASH',
             writer: '<code>aop-cc</code> (gerente de ciclo de vida)',
-            reader: '<code>tv3ws</code>, na identidade do cliente local associado',
+            reader: '<code>tv3ws</code>, na identidade do cliente local associado; <code>ncl-engine</code>, '
+                + 'a cada <code>graphics-application</code>',
             functions: ['tv30_current_app'],
             holds: 'A aplicação de emissora em execução na camada de gráficos: '
-                + '<code>serviceContextId</code>, <code>appId</code> e <code>origin</code>. Regravada a '
+                + '<code>serviceContextId</code>, <code>appId</code>, <code>origin</code>, '
+                + '<code>appType</code> (<code>TV30-Ginga-HTML5</code> ou <code>TV30-Ginga-NCL</code>) e '
+                + '<code>entryPointUrl</code>, o ponto de entrada na origem da aplicação. Regravada a '
                 + 'cada lançamento e apagada no fim; ausente, a Bootstrap Application ou nenhum serviço.',
         }),
         family({

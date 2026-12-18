@@ -113,6 +113,7 @@ Todos no canal 10:
 | 1001 | `Broadband`: o fluxo vem direto do `bcast-sim` | `AUTOSTART` por `bbandEntryPointUrl`, servida pela comporta na origem `bb-<h>` |
 | 1002 | `Broadcast`: o fluxo e a aplicação passam pelo carrossel | `AUTOSTART` num pacote de entrada (`app.pkg`), na origem `ctx-<h>`; `aviso.txt` vence antes da passagem seguinte |
 | 1003 | `Broadcast` | `STORED_AUTOSTART`: lançada quando o Application Context Cache a tem completa, e servida dele quando o carrossel não a oferece |
+| 1004 | `Broadcast`, com o vídeo do 1002 | Aplicação NCL (`TV30-Ginga-NCL`) `AUTOSTART` num pacote de entrada (`app.pkg`), com o documento `main.ncl`, na origem `ctx-<h>` |
 
 ## O vídeo
 
