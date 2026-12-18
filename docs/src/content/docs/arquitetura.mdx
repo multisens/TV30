@@ -35,7 +35,7 @@ Sobem sete containers contínuos e quatro tarefas únicas. O `.env` da raiz prec
 | `bcast-sim` | 8082 (`LIVE_PUBLIC_PORT`) | a emissora simulada: sinalização, arquivos dos serviços e fluxos ao vivo |
 | `mqtt-broker` | 1883; WebSocket na 9001, em porta escolhida pelo Docker (`MQTT_WS_PUBLISH` fixa) | o broker, com o validador de esquema |
 | `ncl-engine` | nenhuma | o motor Ginga-NCL: executa a aplicação NCL que o gerente de ciclo de vida lança |
-| `ncl-player` | 8083 (`NCL_PLAYER_PUBLIC_PORT`) | o Player do motor Ginga-NCL, a página da camada de gráficos da aplicação NCL |
+| `ncl-player` | nenhuma: a comporta o serve na origem da aplicação | o Player do motor Ginga-NCL, a página da camada de gráficos da aplicação NCL |
 | `redis` | 6379, só em `127.0.0.1`; inspeção na 18081, em porta escolhida pelo Docker | o armazenamento |
 
 Para saber a porta de host que o Docker escolheu, use `docker compose port <serviço> <porta>`, por

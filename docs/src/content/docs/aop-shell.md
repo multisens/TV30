@@ -118,11 +118,16 @@ depois da gravação, e o `tv3ws` libera os recursos dele (C.4.4).
 - **Teclas:** a origem é outra, e a casca entrega a tecla, o `timeupdate` e o `stream_event` por
   `postMessage`. A comporta põe em todo documento HTML da aplicação, antes de `</head>`, a ponte
   `/.tv30/bridge.js`, que dispara o `keydown` no elemento em foco do documento (B.5.1). A
-  aplicação não inclui nada.
+  aplicação não inclui nada. A aplicação NCL recebe as teclas no Player do motor Ginga-NCL, que a
+  comporta serve na origem dela com a mesma ponte.
+- **Som:** o quadro da camada permite reprodução automática (`allow="autoplay"`), e a mídia da
+  aplicação toca com som sem um gesto do espectador na página dela.
 - **Esc e Menu**, com uma aplicação de emissora, vão para ela como `BrowserBack` e `ContextMenu`
   (10.6.3, Tabela 11). O `BrowserBack` que a aplicação não cancela (`preventDefault`) volta à casca,
   que pede ao gerente que a encerre (`aop/application-lifecycle-manager/end-request`); a aplicação
-  bootstrap volta em modo de informação.
+  bootstrap volta em modo de informação. Na aplicação NCL, o Player entrega todo BACK ao motor, e é
+  o motor que pede o fim, pelo mesmo tópico, quando o documento não o consome: nenhum elo dispara e
+  nenhuma mídia ou script tem o controle das teclas (A.3.9).
 - **Home** é a função fixa de início: encerra a aplicação mesmo quando ela cancela o Back. PageUp
   e PageDown, a troca de canal, só vão para o log.
 

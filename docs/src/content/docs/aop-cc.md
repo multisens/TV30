@@ -72,6 +72,10 @@ Sem essa entrada, 404.
 elas servem com 200 leva a ponte antes de `</head>`; sem `</head>`, antes de `<body`; sem os dois, no
 fim. Quando o corpo muda, o `ETag` do servidor de banda larga é retirado.
 
+**Player NCL**, `/.tv30/ncl-player/`, nas famílias de aplicação e de banda larga, por `GET` e `HEAD`:
+o Player do motor Ginga-NCL, repassado do `NCL_PLAYER_URL` com o resto do caminho e a consulta, e
+com a ponte na sua página. É a página que a camada de gráficos carrega para uma aplicação NCL.
+
 As respostas de radiodifusão levam o `Content-Type` da S-TSID (ou da parte), `Last-Modified` do
 descritor de emissão, `Expires` pelo `maxExpiresDelta` e `Access-Control-Allow-Origin: *`. Um
 `If-Modified-Since` igual ou posterior ao `Last-Modified` recebe 304. Falha do `bcast-sim` num objeto
@@ -136,7 +140,7 @@ Os valores padrão são os do perfil de receptor 4K@60.
 | Troca de serviço | Encerra a aplicação no ar |
 | Troca de aplicação | O fim da que sai é publicado antes do início da que entra |
 | Partida | Limpa `origins:associated` e `session:current-app` |
-| Tipo de aplicação | `TV30-Ginga-HTML5` abre o ponto de entrada na camada de gráficos; `TV30-Ginga-NCL` abre o Player do motor Ginga-NCL com o serviço da aplicação, e o motor executa o documento |
+| Tipo de aplicação | `TV30-Ginga-HTML5` abre o ponto de entrada na camada de gráficos; `TV30-Ginga-NCL` abre o Player do motor Ginga-NCL na origem da aplicação, com o serviço dela, e o motor executa o documento |
 
 ### Efeitos sensoriais
 
@@ -195,7 +199,7 @@ As variáveis de ambiente, conferidas na partida:
 | `OBJECT_PROXY_PORT` | A porta da comporta; a aquisição a alcança em `127.0.0.1` |
 | `OBJECT_PROXY_PUBLIC_PORT` | A mesma porta, como o navegador a alcança, nas origens das aplicações e nas URLs dos eventos |
 | `APPS_DOMAIN` | O domínio das origens das aplicações, como `apps.localhost` |
-| `NCL_PLAYER_URL` | A página do Player do motor Ginga-NCL, como o navegador a alcança, absoluta e terminada em `/` |
+| `NCL_PLAYER_URL` | O servidor do Player do motor Ginga-NCL, que a comporta serve em `/.tv30/ncl-player/` de toda origem de aplicação; absoluta e terminada em `/` |
 | `CACHE_PORT` | A porta das rotas do cache, alcançada em `127.0.0.1` |
 | `CACHE_QUOTA_BYTES` | A quota do cache por contexto de serviço DTV (padrão 112000000) |
 | `CACHE_TOTAL_BYTES` | O total do cache (padrão 500000000) |

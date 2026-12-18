@@ -22,6 +22,12 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
   the document of the entry point and follows each change of application and
   of service.
 - Example service 1004, with an NCL application delivered by the carousel.
+- The Player of the NCL engine is served on the origin of the NCL application,
+  with the key bridge, starts without a click and lets the video show through.
+  A BACK the NCL document does not take ends the application, as a Back an
+  HTML5 application does not cancel.
+- The frames of the TV layers allow autoplay, so application media plays with
+  sound.
 - Broker schema keys may have levels after `#` (`a/#/b`), with a schema for
   each topic the NCL engine and its Player publish.
 

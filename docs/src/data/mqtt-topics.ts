@@ -178,7 +178,7 @@ export const mqttTopics: NameTree = {
             carries: 'A aplicação de emissora da camada de gráficos: '
                 + '<code>{serviceContextId, appId, origin, url}</code>, com <code>url</code> a página '
                 + 'que a camada carrega: o ponto de entrada da aplicação HTML5, ou o Player do motor '
-                + 'Ginga-NCL com o <code>service_id</code> da aplicação NCL. Vazio: a Bootstrap '
+                + 'Ginga-NCL na origem da aplicação NCL, com o <code>service_id</code> dela. Vazio: a Bootstrap '
                 + 'Application do serviço sintonizado volta. O <code>ncl-engine</code> o segue e lê a '
                 + 'aplicação em <code>session:current-app</code>.',
         }),
@@ -193,12 +193,13 @@ export const mqttTopics: NameTree = {
         }),
         topic({
             name: 'aop/application-lifecycle-manager/end-request',
-            publisher: 'casca',
+            publisher: 'casca, <code>ncl-engine</code>',
             subscriber: '<code>aop-cc</code>',
             retained: 'não',
             schema: true,
             carries: 'O pedido do espectador para encerrar a aplicação de emissora: o Back que a aplicação '
-                + 'não cancelou, ou a tecla Home. <code>{serviceContextId, appId}</code>.',
+                + 'não cancelou, ou a tecla Home; na aplicação NCL, o BACK que o documento não consumiu. '
+                + '<code>{serviceContextId, appId}</code>.',
         }),
         topic({
             name: 'aop/access-panel/client-blocked',
