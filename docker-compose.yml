@@ -228,3 +228,48 @@ services:
       mqtt-broker:
         condition: service_started
     restart: unless-stopped
+
+  # Ginga-NCL presentation engine (submodule ginga-ncl): runs the NCL
+  # application of the graphics layer, over the broker of the platform.
+  ncl-engine:
+    profiles: ["linux"]
+    image: ${DOCKERHUB_NS:-tv30}/tv30-ncl-engine:${IMAGE_TAG:-dev}
+    build:
+      context: ./ginga-ncl/engine
+    container_name: ncl-engine
+    networks: [ginga_net]
+    environment:
+      BROKER_URL: tcp://mqtt-broker:1883
+      SERVICE_ID: ${NCL_SERVICE_ID:-urn:sbtvd:tv3.0:service:1001}
+      NCL_LIFECYCLE: dynamic
+      # A <body> waits for the Display record of the Player.
+      NCL_PLAYER: expected
+    depends_on:
+      mqtt-broker:
+        condition: service_started
+    restart: unless-stopped
+
+  # Player of the Ginga-NCL engine: the base device of the NCL application,
+  # connected to the broker by the MQTT over WebSocket of aop-shell (/mqtt).
+  ncl-player:
+    profiles: ["linux"]
+    image: ${DOCKERHUB_NS:-tv30}/tv30-ncl-player:${IMAGE_TAG:-dev}
+    build:
+      context: ./ginga-ncl/player
+    container_name: ncl-player
+    networks: [ginga_net]
+    ports:
+      - "${NCL_PLAYER_PUBLIC_PORT:-8083}:80"
+    configs:
+      - source: ncl-player-config
+        target: /usr/share/nginx/html/config.json
+        # Readable by the nginx workers, which do not run as root.
+        mode: 0444
+    restart: unless-stopped
+
+configs:
+  ncl-player-config:
+    content: |
+      {
+          "broker_ws_url": "ws://localhost:${AOP_PUBLIC_PORT:-8080}/mqtt"
+      }

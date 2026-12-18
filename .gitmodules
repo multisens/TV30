@@ -13,3 +13,6 @@
 [submodule "aop-cc"]
 	path = aop-cc
 	url = https://github.com/multisens/aop-cc.git
+[submodule "ginga-ncl"]
+	path = ginga-ncl
+	url = https://github.com/motadv/Ginga-NCL4.git
