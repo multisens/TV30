@@ -174,9 +174,9 @@ services:
       CACHE_PORT: 8082
       CACHE_QUOTA_BYTES: ${CACHE_QUOTA_BYTES:-112000000}
       CACHE_TOTAL_BYTES: ${CACHE_TOTAL_BYTES:-500000000}
-      # The page of the graphics layer of an NCL application: the Player of
-      # the NCL engine, as the browser reaches it.
-      NCL_PLAYER_URL: http://localhost:${NCL_PLAYER_PUBLIC_PORT:-8083}/
+      # The server of the Player of the NCL engine, which the object proxy
+      # serves under every application origin (/.tv30/ncl-player/).
+      NCL_PLAYER_URL: http://ncl-player/
       # Platform capabilities and attributes (ABNT NBR 25608, 7.7): the
       # three of the Device-* headers of /manifest are required, with these
       # defaults; the others are absent unless set (root .env).
@@ -262,6 +262,8 @@ services:
 
   # Player of the Ginga-NCL engine: the base device of the NCL application,
   # connected to the broker by the MQTT over WebSocket of aop-shell (/mqtt).
+  # Reached only through the object proxy of aop-cc, on the origin of the
+  # application.
   ncl-player:
     profiles: ["linux"]
     image: ${DOCKERHUB_NS:-tv30}/tv30-ncl-player:${IMAGE_TAG:-dev}
@@ -269,8 +271,6 @@ services:
       context: ./ginga-ncl/player
     container_name: ncl-player
     networks: [ginga_net]
-    ports:
-      - "${NCL_PLAYER_PUBLIC_PORT:-8083}:80"
     configs:
       - source: ncl-player-config
         target: /usr/share/nginx/html/config.json
@@ -282,5 +282,6 @@ configs:
   ncl-player-config:
     content: |
       {
-          "broker_ws_url": "ws://localhost:${AOP_PUBLIC_PORT:-8080}/mqtt"
+          "broker_ws_url": "ws://localhost:${AOP_PUBLIC_PORT:-8080}/mqtt",
+          "embedded": true
       }
