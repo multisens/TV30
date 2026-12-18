@@ -68,7 +68,9 @@ broker de subir. A mudança vale depois de `docker compose --profile mqtt up -d 
 
 - **Onde estão os esquemas:** `infra/mqtt-broker/plugin/config/schemas.json`, uma chave por tópico,
   exato ou com `+` e `#`. Vale a chave igual ao tópico; sem ela, a primeira chave com curinga que casa,
-  na ordem do arquivo.
+  na ordem do arquivo. Na chave, e só nela, o `#` pode vir seguido de outros níveis: `a/#/b` casa com
+  todo tópico sob `a` que termine em `b` (`a/b`, `a/x/b`, `a/x/y/b`). Serve aos tópicos cuja
+  profundidade varia, como os do documento NCL, com um esquema por folha.
 - **Texto puro:** num tópico de esquema `"type": "string"`, o payload que não é JSON vale inteiro como
   texto (um UUID, uma URL). Um payload que é JSON vale pelo valor: `"abc"`, com aspas, é o texto `abc`.
 - **JSON estrito:** o payload tem de ser exatamente um texto JSON. Sobra depois do valor, comentário,
