@@ -231,23 +231,69 @@ export const mqttTopics: NameTree = {
         }),
         topic({
             name: 'aop/<sid>/<appId>/doc/…',
-            publisher: '<code>ncl-engine</code>, <code>ncl-player</code>',
-            subscriber: '<code>ncl-engine</code>, <code>ncl-player</code>, <code>tv3ws</code>',
-            retained: 'misto, conforme a folha; o inventário de nós (<code>.../doc/nodes</code>) é retido',
+            publisher: '<code>ncl-engine</code>, <code>ncl-player</code>, ' + CC,
+            subscriber: '<code>ncl-engine</code>, <code>ncl-player</code>, ' + CC,
+            retained: 'misto, conforme a folha; o inventário de nós (<code>.../doc/nodes</code>) e as listas '
+                + 'de dispositivos (<code>.../doc/devices/&lt;classe&gt;</code>) são retidos',
             schema: true,
-            carries: 'O documento da aplicação NCL em execução: o inventário de nós, o estado, as ações e '
-                + 'os relatos de cada nó, com um esquema por folha.',
+            carries: 'O documento da aplicação NCL em execução: o inventário de nós, com o '
+                + '<code>deviceId</code> de cada cópia de nó para um dispositivo remoto; o estado, as ações e '
+                + 'os relatos de cada nó, com um esquema por folha; e, do Remote Device Manager do '
+                + 'Ginga-NCL, a lista dos dispositivos disponíveis de cada classe, em ordem de '
+                + 'disponibilidade, com os tipos e os tamanhos de tela (A.3.20.4, Tabela A.19), e os '
+                + 'relatos das cópias, com o dispositivo que os fez.',
         }),
         topic({
-            name: 'aop/remote-devices/sensory-effect/registry',
+            name: 'aop/remote-devices/cleared',
             publisher: '<code>tv3ws</code>',
             subscriber: CC,
             retained: 'não',
             schema: true,
-            carries: 'A mudança de um registro da classe <code>sensory-effect</code>, nas versões 2.0 e '
-                + '100.0: <code>registered</code>, <code>updated</code> ou <code>cancelled</code>, com o '
-                + '<code>handle</code> e se o WebSocket do dispositivo está conectado; <code>cleared</code>, '
-                + 'na partida do <code>tv3ws</code>. O registro é lido no Redis.',
+            carries: 'O aviso de que o <code>tv3ws</code> partiu sem registro de dispositivo remoto da '
+                + 'versão de API.',
+        }),
+        topic({
+            name: 'aop/remote-devices/<classe>/registry',
+            publisher: '<code>tv3ws</code>',
+            subscriber: CC,
+            retained: 'não',
+            schema: true,
+            carries: 'A mudança de um registro da classe, nas versões 2.0 e 100.0: '
+                + '<code>registered</code>, <code>updated</code> ou <code>cancelled</code>, com o '
+                + '<code>handle</code> e se o WebSocket do dispositivo está conectado. O registro é lido '
+                + 'no Redis.',
+        }),
+        topic({
+            name: 'aop/remote-devices/<classe>/events',
+            publisher: '<code>tv3ws</code>',
+            subscriber: CC + ' (Remote Device Manager do Ginga-NCL)',
+            retained: 'não',
+            schema: true,
+            carries: 'O dispositivo que entrou (<code>available</code>) ou saiu (<code>unavailable</code>) '
+                + 'dos disponíveis da classe, com a carga dos eventos <code>remote-device</code> da '
+                + 'C.6.15.6 da versão 100.0, o <code>handle</code> e a versão de API. Na 2.0, o mesmo '
+                + 'evento, com o <code>handle</code> como <code>deviceId</code>.',
+        }),
+        topic({
+            name: 'aop/remote-devices/<classe>/<handle>/from-device',
+            publisher: '<code>tv3ws</code>',
+            subscriber: CC + ' (Remote Device Manager do Ginga-NCL)',
+            retained: 'não',
+            schema: true,
+            carries: 'O que o dispositivo de uma classe que não é <code>sensory-effect</code> mandou: as '
+                + 'transições (Tabela A.33) e as capacidades (Tabela C.79); na 100.0, sem o envelope, e os '
+                + 'avisos da sessão da aplicação NCL.',
+        }),
+        topic({
+            name: 'aop/remote-devices/<classe>/<handle>/to-device',
+            publisher: CC + ' (Remote Device Manager do Ginga-NCL)',
+            subscriber: '<code>tv3ws</code>',
+            retained: 'não',
+            schema: true,
+            carries: 'O que vai ao dispositivo de uma classe que não é <code>sensory-effect</code>: os '
+                + 'metadados do nó (Tabela A.31), as ações (Tabela A.32) e o pedido de capacidades '
+                + '(Tabela C.78). Na 100.0, vai na sessão da aplicação NCL em execução, cliente local '
+                + 'associado, que a primeira mensagem forma.',
         }),
         topic({
             name: 'aop/remote-devices/sensory-effect/<handle>/from-device',

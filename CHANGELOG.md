@@ -33,9 +33,26 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
 - The NCL engine keeps the nodes of the document of the running application
   in `app:doc-nodes:{serviceContextId}`, from the node inventory it publishes,
   through the new `tv30_doc_nodes_*` functions.
+- The Remote Device Manager of Ginga-NCL (A.3.20), in `aop-cc`, for API
+  versions 2.0 and 100.0: it gives the NCL engine the available devices of each
+  class, in availability order, before the document starts; sends the node
+  metadata and the actions on a copy of a node to its device and reports its
+  transitions to the engine (Tables A.31 to A.34); asks each device its screen
+  sizes (Tables C.78 and C.79), which the settings node shows as the
+  `<class_id>` group (Table A.19). In 100.0 it talks in the communication
+  session of the running NCL application.
+- `tv3ws` relays the messages and the registrations of the remote devices of
+  every class, and the `remote-device` events, also in 2.0, on
+  `aop/remote-devices/<class>/...`.
 
 ### Changed
 
+- The NCL engine places a node only on the devices that present its type, and
+  each copy of a node carries the id of its device (`deviceId`), also in
+  `app:doc-nodes:{serviceContextId}`; it takes a report on a copy only from its
+  device. The NCL Player leaves out the nodes of a remote device.
+- The notice that `tv3ws` started with no registration of a version moved to
+  `aop/remote-devices/cleared`.
 - `session:current-app` also keeps the `appType` and the `entryPointUrl` of
   the running application.
 - The nodes of `app:doc-nodes:{serviceContextId}` carry the `src` of a media
@@ -44,6 +61,11 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
 - `tv3ws` refuses to start when `TV30_TLS_DIR` is set and its key or
   certificate cannot be read, instead of falling back to `HTTPS_KEY` and
   `HTTPS_CERT`.
+
+### Removed
+
+- The node bridge of `tv3ws` 2.0, which bound a node to the device named by
+  its handle; the Remote Device Manager of `aop-cc` takes its place.
 
 ## [1.9.1] - 2026-12-09
 

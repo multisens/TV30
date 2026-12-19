@@ -114,13 +114,13 @@ export const redisKeys: NameTree = {
             name: 'app:doc-nodes:{serviceContextId}',
             type: 'HASH',
             writer: '<code>ncl-engine</code>, a cada inventário de nós que publica',
-            reader: '<code>tv3ws</code>, quando a aplicação entra',
+            reader: NONE + ' nenhum componente do testbed, por ora',
             functions: ['tv30_doc_nodes_write', 'tv30_doc_nodes_remove', 'tv30_doc_nodes_clear'],
             holds: 'Os nós do documento de cada aplicação NCL em execução, por <code>appId</code>: uma '
-                + 'lista JSON de <code>{id, type, mimeType, src, device}</code>, a mesma do inventário '
-                + 'em <code>.../doc/nodes</code>. Sai no fim da aplicação e é limpa na partida do '
-                + '<code>ncl-engine</code>. O <code>tv3ws</code> associa a um dispositivo remoto o nó '
-                + 'cujo <code>device</code> é o <code>handle</code> dele.',
+                + 'lista JSON de <code>{id, type, mimeType, src, device, deviceId}</code>, a mesma do '
+                + 'inventário em <code>.../doc/nodes</code>; <code>deviceId</code>, numa cópia de nó para '
+                + 'um dispositivo remoto, identifica o dispositivo. Sai no fim da aplicação e é limpa na '
+                + 'partida do <code>ncl-engine</code>.',
         }),
         family({
             name: 'avatar:{name}',
@@ -277,7 +277,8 @@ export const redisKeys: NameTree = {
             name: 'remote-device:{handle}',
             type: 'HASH',
             writer: '<code>tv3ws</code>',
-            reader: '<code>aop-cc</code>, nos registros da classe <code>sensory-effect</code>',
+            reader: '<code>aop-cc</code>: o gestor de efeitos sensoriais, na classe '
+                + '<code>sensory-effect</code>; o Remote Device Manager do Ginga-NCL, nas demais',
             functions: [
                 'tv30_remote_device_write',
                 'tv30_remote_device_remove',
@@ -306,7 +307,8 @@ export const redisKeys: NameTree = {
             name: 'v100.0:remote-device:{handle}',
             type: 'HASH',
             writer: '<code>tv3ws</code>',
-            reader: '<code>aop-cc</code>, nos registros da classe <code>sensory-effect</code>',
+            reader: '<code>aop-cc</code>: o gestor de efeitos sensoriais, na classe '
+                + '<code>sensory-effect</code>; o Remote Device Manager do Ginga-NCL, nas demais',
             functions: [
                 'tv30_v100_remote_device_write',
                 'tv30_v100_remote_device_remove',

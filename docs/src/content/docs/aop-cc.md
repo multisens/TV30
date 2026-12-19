@@ -1,6 +1,6 @@
 ---
 title: aop-cc
-description: O componente aop-cc, o núcleo comum da plataforma - a aquisição da sinalização, a comporta de objetos, o cache de aplicações, o gerente de ciclo de vida, as capacidades da plataforma e o gestor de efeitos sensoriais; como recebe as chamadas, o que troca com o resto do testbed e o que ele define onde a norma deixa em aberto.
+description: O componente aop-cc, o núcleo comum da plataforma - a aquisição da sinalização, a comporta de objetos, o cache de aplicações, o gerente de ciclo de vida, as capacidades da plataforma, o gestor de efeitos sensoriais e o Remote Device Manager do Ginga-NCL; como recebe as chamadas, o que troca com o resto do testbed e o que ele define onde a norma deixa em aberto.
 ---
 
 O `aop-cc` é o lado do receptor da camada de transporte e reúne outros componentes do núcleo comum
@@ -22,6 +22,9 @@ da plataforma:
 - **Gestor de efeitos sensoriais.** Mantém no Redis o registro dos renderizadores de efeitos
   sensoriais, locais e remotos, que as APIs de efeitos sensoriais do `tv3ws` (C.6.16) leem, e leva a
   cada renderizador o controle pedido por elas.
+- **Remote Device Manager do Ginga-NCL.** Dá ao motor Ginga-NCL os dispositivos remotos disponíveis
+  de cada classe e faz a ponte entre as cópias de nó do documento e o dispositivo de cada uma
+  (A.3.20).
 
 A mesma imagem traz o `sensory-effect-renderer-sim`, um renderizador local simulado, que sobe sob
 demanda em container próprio ([Renderizador simulado](#renderizador-simulado)).
@@ -91,8 +94,8 @@ diz se a aplicação está completa, e `GET /app/<appContextId>/<caminho>` devol
 | Canal | Assina, lê ou busca | Publica, grava ou serve |
 |---|---|---|
 | HTTP | a sinalização e os arquivos do `bcast-sim`; o servidor de cada aplicação de banda larga | a comporta, ao navegador e ao reprodutor de vídeo |
-| mensageria | a sintonia; a LLS, a SLS e o descritor de emissão de cada serviço; os eventos de objeto; o pedido de encerramento da aplicação; os avisos de registro e as mensagens dos dispositivos da classe `sensory-effect`, repassados pelo `tv3ws`; o registro e as transições de cada renderizador local; os pedidos de controle da C.6.16.3 | a LLS, a SLS, o descritor de emissão e a marca de varredura; os serviços do catálogo; a mídia do serviço sintonizado; os eventos de objeto; o estado da aplicação, a aplicação da camada de gráficos e as aplicações `PRESENT`; os pedidos aos renderizadores e a resposta a cada pedido de controle; a mudança do registro de renderizadores |
-| armazenamento | os arquivos do cache; os registros de dispositivo remoto da classe `sensory-effect`; a aplicação em execução, para o `appId` das mensagens ao renderizador remoto | o Application Catalog, em `services:announced`; a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*`; o `appContextId` de cada `appId` e os arquivos de cada contexto de cada serviço, em `app:contexts:*` e `app:files:*`; as capacidades da plataforma, em `platform:capabilities`; os renderizadores, em `sensory-effect-renderer:*` |
+| mensageria | a sintonia; a LLS, a SLS e o descritor de emissão de cada serviço; os eventos de objeto; o pedido de encerramento da aplicação; os avisos de registro, os eventos `remote-device` e as mensagens dos dispositivos, repassados pelo `tv3ws`; o inventário de nós, as ações sobre as cópias e os valores das propriedades delas, do motor Ginga-NCL; o registro e as transições de cada renderizador local; os pedidos de controle da C.6.16.3 | a LLS, a SLS, o descritor de emissão e a marca de varredura; os serviços do catálogo; a mídia do serviço sintonizado; os eventos de objeto; o estado da aplicação, a aplicação da camada de gráficos e as aplicações `PRESENT`; os pedidos aos renderizadores e a resposta a cada pedido de controle; a mudança do registro de renderizadores; as mensagens aos dispositivos das outras classes; a lista de dispositivos de cada classe e os relatos das cópias, ao motor Ginga-NCL |
+| armazenamento | os arquivos do cache; os registros de dispositivo remoto; a aplicação em execução, para o `appId` das mensagens ao renderizador remoto | o Application Catalog, em `services:announced`; a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*`; o `appContextId` de cada `appId` e os arquivos de cada contexto de cada serviço, em `app:contexts:*` e `app:files:*`; as capacidades da plataforma, em `platform:capabilities`; os renderizadores, em `sensory-effect-renderer:*` |
 
 Toda escrita no Redis passa pelas funções da biblioteca `tv30`, que conferem o esquema. Os tópicos
 estão em [Mensageria (MQTT)](../mensageria/#os-tópicos), e as famílias de chave, em
@@ -156,6 +159,19 @@ Os valores padrão são os do perfil de receptor 4K@60.
 | Erro 200 | O pedido não recebe todas as transições em 5 s, o renderizador remoto está desconectado, outro pedido do mesmo efeito espera resposta ou o `set` ao renderizador remoto vem sem propriedades |
 | Partida | Limpa o registro e recria os renderizadores remotos dos registros que o `tv3ws` guardou |
 | Outras capacidades | Só `location`, `preparationTime` e `state` são guardadas, as que a Tabela C.81 mostra |
+
+### Dispositivos remotos do Ginga-NCL
+
+| Caso | O que o Remote Device Manager faz |
+|---|---|
+| Classes | Todas, menos `sensory-effect`, que é do gestor de efeitos sensoriais |
+| Lista ao motor | Ao início de cada aplicação NCL, antes de o documento começar, e a cada mudança, publica em `aop/<sid>/<appId>/doc/devices/<classe>` os dispositivos disponíveis da classe, na ordem em que ficaram disponíveis, com os tipos e os tamanhos de tela informados; no fim da aplicação, limpa as listas. O motor associa o nó só aos dispositivos que apresentam o tipo dele (A.3.20.4) e monta, no nó de settings, `<classe>.devNumber`, `<classe>.screenSize(i)` e `<classe>.screenGraphicSize(i)` (Tabela A.19) |
+| Capacidades | Pede `screenSize` e `screenGraphicSize` (Tabela C.78), sem tipo de nó; aceita na resposta (Tabela C.79) a lista NCL `largura,altura` ou um par de números. Na 2.0, pede quando o dispositivo fica disponível; na 100.0, na sessão da aplicação NCL, no início dela ou quando o dispositivo fica disponível durante ela |
+| Cópia de nó | O início da preparação manda os metadados do nó (Tabela A.31); as demais ações e as mudanças de propriedade de uma cópia já preparada vão na Tabela A.32. A transição do dispositivo (Tabela A.33) vai ao motor como relato da cópia, com o `deviceId` do dispositivo; a de outro dispositivo é descartada |
+| Stand-by | A pausa da apresentação relatada pelo dispositivo guarda as ações seguintes, que vão na retomada (Tabela A.34) |
+| Sessão (100.0) | Fala na sessão da aplicação NCL em execução, cliente local associado, que termina no fim dela. A sessão encerrada ou recusada tira o dispositivo das listas da aplicação, e o motor aborta a cópia dele |
+| Propriedades na Tabela A.31 | Vão os valores que o motor publica para o Player: todas as propriedades de apresentação, com os padrões, algumas no formato do motor (por exemplo, `{"fraction":0.5,"px":0}` em vez de `50%`) |
+| Partida | Toma como disponíveis os registros conectados da 100.0 e todos os da 2.0, na ordem em que os lê; a ordem de disponibilidade anterior só volta com o reinício do ambiente |
 
 ### Renderizador simulado
 
@@ -234,6 +250,7 @@ Os pacotes do código:
 | `internal/cache` | O cache de aplicações: admissão, remoção e rotas de leitura |
 | `internal/lifecycle` | O gerente de ciclo de vida: BALD, lançamento, encerramento, origem associada |
 | `internal/sensoryeffect` | O gestor de efeitos sensoriais: o registro de renderizadores, os caminhos remoto e local e o controle |
+| `internal/nclrdm` | O Remote Device Manager do Ginga-NCL: os dispositivos disponíveis de cada classe, as listas ao motor e a ponte entre as cópias de nó e os dispositivos |
 | `internal/renderersim` | O renderizador local simulado, do comando `sensory-effect-renderer-sim` |
 | `internal/storage` | As escritas no Redis, só pelas funções da biblioteca `tv30` |
 | `internal/emission` | O descritor de emissão e a contagem das passagens do canal de sinalização |
