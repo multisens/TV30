@@ -14,76 +14,41 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-19
+
 ### Added
 
-- The Ginga-NCL engine and its Player run in the testbed (`ginga-ncl`
-  submodule). An NCL application of the BALD (`TV30-Ginga-NCL`) is launched
-  like an HTML5 one: the graphics layer opens the Player, and the engine runs
-  the document of the entry point and follows each change of application and
-  of service.
-- Example service 1004, with an NCL application delivered by the carousel.
-  Its color keys show and hide a caption, start and stop a node on a remote
-  device of the `ncl-360-vr` class and a wind `<effect>`, and raise the
-  intensity of the wind.
-- The Player of the NCL engine is served on the origin of the NCL application,
-  with the key bridge, starts without a click and lets the video show through.
-  A BACK the NCL document does not take ends the application, as a Back an
-  HTML5 application does not cancel.
-- The frames of the TV layers allow autoplay, so application media plays with
-  sound.
-- Broker schema keys may have levels after `#` (`a/#/b`), with a schema for
-  each topic the NCL engine and its Player publish.
-- The NCL engine keeps the nodes of the document of the running application
-  in `app:doc-nodes:{serviceContextId}`, from the node inventory it publishes,
-  through the new `tv30_doc_nodes_*` functions.
-- The Remote Device Manager of Ginga-NCL (A.3.20), in `aop-cc`, for API
-  versions 2.0 and 100.0: it gives the NCL engine the available devices of each
-  class, in availability order, before the document starts; sends the node
-  metadata and the actions on a copy of a node to its device and reports its
-  transitions to the engine (Tables A.31 to A.34); asks each device its screen
-  sizes (Tables C.78 and C.79), which the settings node shows as the
-  `<class_id>` group (Table A.19). In 100.0 it talks in the communication
-  session of the running NCL application.
-- `tv3ws` relays the messages and the registrations of the remote devices of
-  every class, and the `remote-device` events, also in 2.0, on
-  `aop/remote-devices/<class>/...`.
-- The `<effect>` elements of an NCL application reach the sensory effect
-  renderers through `aop-sensory-effect-manager` (A.3.19, A.4.8): the engine
-  publishes each action on `aop/<sid>/<appId>/doc/effects`, and the manager
-  takes it to every connected renderer of the type at the position of the
-  effect, local or remote, with the `id` of the element as `nodeId`. A
-  renderer that comes during the effect enters it in its state; one that
-  aborts leaves it. A C.6.16.3 command on a type an `<effect>` runs on gets
-  error 200, and an `<effect>` leaves out the renderers a command runs on.
-- The `docker-compose.tv30.yml` of `ginga-ncl` (`make up TV30=1`) runs the
-  engine of a working copy of that repository inside the testbed, in place of
-  `ncl-engine`.
+- NCL applications (`TV30-Ginga-NCL` in the BALD) run on the Ginga-NCL engine
+  and its Player (`ginga-ncl` submodule): the Player opens in the graphics
+  layer, on the origin of the application, and takes the keys of the shell;
+  the engine follows each change of application and of service. A BACK the
+  document does not take ends the application.
+- Example service 1004, with an NCL application that uses a remote device of
+  the `ncl-360-vr` class and a wind `<effect>` on its color keys.
+- Remote Device Manager of Ginga-NCL (A.3.20) in `aop-cc`, in API versions 2.0
+  and 100.0; `tv3ws` relays the remote devices of every class to it.
+- `<effect>` elements of an NCL application reach, through the sensory effect
+  manager, every renderer of their type at their position; a C.6.16.3 command
+  on a renderer an `<effect>` holds gets error 200.
+- Broker schema keys with levels after `#` (`a/#/b`).
+- `make up TV30=1` in `ginga-ncl` runs a working copy of the engine inside the
+  testbed.
 
 ### Changed
 
-- The NCL engine places a node only on the devices that present its type, and
-  each copy of a node carries the id of its device (`deviceId`), also in
-  `app:doc-nodes:{serviceContextId}`; it takes a report on a copy only from its
-  device. The NCL Player leaves out the nodes of a remote device.
-- The notice that `tv3ws` started with no registration of a version moved to
-  `aop/remote-devices/cleared`.
-- `session:current-app` also keeps the `appType` and the `entryPointUrl` of
-  the running application.
-- The nodes of `app:doc-nodes:{serviceContextId}` carry the `src` of a media
-  node, and its `mimeType` and `device` only where the node has them; `device`
-  is the value of the `device` property of the node.
-- The `location` of each type in `RENDERER_TYPES` of the
-  `sensory-effect-renderer-sim` is an NCL 3D location (`x:y:z`) or an
-  (inter)cardinal coordinate, as Table A.45 gives it; the defaults are
-  `LightType:center:*:front:500,WindType:N:1000`.
-- `tv3ws` refuses to start when `TV30_TLS_DIR` is set and its key or
-  certificate cannot be read, instead of falling back to `HTTPS_KEY` and
-  `HTTPS_CERT`.
+- The frames of the TV layers allow autoplay, so application media plays with
+  sound.
+- `RENDERER_TYPES` of the simulated renderer takes the locations of Table A.45;
+  the defaults are `LightType:center:*:front:500,WindType:N:1000`.
 
 ### Removed
 
-- The node bridge of `tv3ws` 2.0, which bound a node to the device named by
-  its handle; the Remote Device Manager of `aop-cc` takes its place.
+- The node bridge of `tv3ws` 2.0; the Remote Device Manager takes its place.
+
+### Fixed
+
+- `tv3ws` refuses to start when the TLS material of `TV30_TLS_DIR` cannot be
+  read, instead of falling back to `HTTPS_KEY` and `HTTPS_CERT`.
 
 ## [1.9.1] - 2026-12-09
 
@@ -355,7 +320,8 @@ Version shown at SET Expo 2025.
 - MQTT topic explorer and remote device simulator.
 - NCL 360 application.
 
-[Unreleased]: https://github.com/multisens/TV30/compare/v1.9.1...HEAD
+[Unreleased]: https://github.com/multisens/TV30/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/multisens/TV30/compare/v1.9.1...v1.10.0
 [1.9.1]: https://github.com/multisens/TV30/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/multisens/TV30/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/multisens/TV30/compare/v1.7.0...v1.8.0
