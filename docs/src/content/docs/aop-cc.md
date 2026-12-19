@@ -21,7 +21,7 @@ da plataforma:
   cache; o `/manifest` da borda tira dali os cabeçalhos `Device-*`.
 - **Gestor de efeitos sensoriais.** Mantém no Redis o registro dos renderizadores de efeitos
   sensoriais, locais e remotos, que as APIs de efeitos sensoriais do `tv3ws` (C.6.16) leem, e leva a
-  cada renderizador o controle pedido por elas.
+  cada renderizador o controle pedido por elas e os `<effect>` das aplicações NCL.
 - **Remote Device Manager do Ginga-NCL.** Dá ao motor Ginga-NCL os dispositivos remotos disponíveis
   de cada classe e faz a ponte entre as cópias de nó do documento e o dispositivo de cada uma
   (A.3.20).
@@ -94,7 +94,7 @@ diz se a aplicação está completa, e `GET /app/<appContextId>/<caminho>` devol
 | Canal | Assina, lê ou busca | Publica, grava ou serve |
 |---|---|---|
 | HTTP | a sinalização e os arquivos do `bcast-sim`; o servidor de cada aplicação de banda larga | a comporta, ao navegador e ao reprodutor de vídeo |
-| mensageria | a sintonia; a LLS, a SLS e o descritor de emissão de cada serviço; os eventos de objeto; o pedido de encerramento da aplicação; os avisos de registro, os eventos `remote-device` e as mensagens dos dispositivos, repassados pelo `tv3ws`; o inventário de nós, as ações sobre as cópias e os valores das propriedades delas, do motor Ginga-NCL; o registro e as transições de cada renderizador local; os pedidos de controle da C.6.16.3 | a LLS, a SLS, o descritor de emissão e a marca de varredura; os serviços do catálogo; a mídia do serviço sintonizado; os eventos de objeto; o estado da aplicação, a aplicação da camada de gráficos e as aplicações `PRESENT`; os pedidos aos renderizadores e a resposta a cada pedido de controle; a mudança do registro de renderizadores; as mensagens aos dispositivos das outras classes; a lista de dispositivos de cada classe e os relatos das cópias, ao motor Ginga-NCL |
+| mensageria | a sintonia; a LLS, a SLS e o descritor de emissão de cada serviço; os eventos de objeto; o pedido de encerramento da aplicação; os avisos de registro, os eventos `remote-device` e as mensagens dos dispositivos, repassados pelo `tv3ws`; o inventário de nós, as ações sobre as cópias e os valores das propriedades delas, do motor Ginga-NCL; as ações sobre os `<effect>`, do motor Ginga-NCL; o registro e as transições de cada renderizador local; os pedidos de controle da C.6.16.3 | a LLS, a SLS, o descritor de emissão e a marca de varredura; os serviços do catálogo; a mídia do serviço sintonizado; os eventos de objeto; o estado da aplicação, a aplicação da camada de gráficos e as aplicações `PRESENT`; os pedidos aos renderizadores e a resposta a cada pedido de controle; a mudança do registro de renderizadores; as mensagens aos dispositivos das outras classes; a lista de dispositivos de cada classe e os relatos das cópias, ao motor Ginga-NCL |
 | armazenamento | os arquivos do cache; os registros de dispositivo remoto; a aplicação em execução, para o `appId` das mensagens ao renderizador remoto | o Application Catalog, em `services:announced`; a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*`; o `appContextId` de cada `appId` e os arquivos de cada contexto de cada serviço, em `app:contexts:*` e `app:files:*`; as capacidades da plataforma, em `platform:capabilities`; os renderizadores, em `sensory-effect-renderer:*` |
 
 Toda escrita no Redis passa pelas funções da biblioteca `tv30`, que conferem o esquema. Os tópicos
@@ -156,9 +156,22 @@ Os valores padrão são os do perfil de receptor 4K@60.
 | Estado | Começa em `stopped` e muda com as transições da Tabela A.33: na preparação, `starts` dá `preparing` e `stops` dá `prepared`; na apresentação, `starts` e `resumes` dão `playing`, `stops` e `aborts` dão `stopped`, e `pauses` dá `prepared`, porque a Tabela C.81 não tem estado de pausa. A ação `set` não muda o estado |
 | Comando ao renderizador local | Vai no vocabulário da Tabela C.83, com um `nodeId` do efeito, mantido até o efeito parar. A primeira transição com esse `nodeId` responde o pedido |
 | Comando ao renderizador remoto | Vai nas mensagens da A.4.8.2, com um `nodeId` do efeito, mantido até o efeito parar, e o `appId` da aplicação em execução, omitido quando nenhuma está em execução. No primeiro comando do efeito, a Tabela A.42 vai antes, com as propriedades do comando. Cada propriedade de `set`, ou de um comando posterior, vai numa atribuição da Tabela A.32 (`eventType` `attribution`, `label` com o nome da propriedade, `value` com o valor), antes da ação. A ação vai na Tabela A.32: `prepare` como `start` do evento `preparation`; `start`, `pause`, `resume` e `stop` como a ação de mesmo nome do evento `presentation`; `set` não tem ação. A transição que responde à última dessas mensagens responde o pedido |
-| Erro 200 | O pedido não recebe todas as transições em 5 s, o renderizador remoto está desconectado, outro pedido do mesmo efeito espera resposta ou o `set` ao renderizador remoto vem sem propriedades |
+| Erro 200 | O pedido não recebe todas as transições em 5 s, o renderizador remoto está desconectado, outro pedido do mesmo efeito espera resposta, um `<effect>` de aplicação NCL está em curso no mesmo tipo do renderizador ou o `set` ao renderizador remoto vem sem propriedades |
+| `<effect>` do NCL | O motor publica cada ação sobre o elemento em `aop/<sid>/<appId>/doc/effects`. O gestor a leva a todos os renderizadores conectados que apresentam o tipo e estão na posição do efeito, menos os ocupados nesse tipo por um pedido da C.6.16.3, com o `id` do elemento como `nodeId`. Ao renderizador remoto, a Tabela A.42 vai quando ele entra no efeito, seguida do início da preparação; a ação `abort` do motor vai como `abort` da Tabela A.32, e ao renderizador local como `stop`. Cada propriedade alterada por `set` vai numa atribuição da Tabela A.32, ou num `set` ao renderizador local |
+| Estado do `<effect>` | É o do documento: o motor não espera as transições dos renderizadores (Tabela A.33), que só mudam o estado de cada um no registro. O renderizador que aborta sai do efeito até ele parar; o que passa a poder apresentá-lo durante o efeito (conecta, registra-se ou fica livre de um pedido da C.6.16.3) entra nele no estado em que o efeito está: a Tabela A.42, o início da preparação, o início da apresentação e, se o efeito estiver pausado, a pausa |
+| Posição do `<effect>` | O `location` do efeito casa com a capacidade `location` do renderizador (Tabela A.45) termo a termo no formato `x:y:z` da A.3.19, com `*` casando qualquer valor; as coordenadas cardinais e intercardinais viram `x:y:z`, com o espectador voltado para a tela e o norte à frente (N `*:*:front`, NE `right:*:front`, E `right:*:*` e assim por diante). Efeito sem `location` vai a todos os renderizadores do tipo, e renderizador sem `location` informada recebe todo efeito do tipo |
 | Partida | Limpa o registro e recria os renderizadores remotos dos registros que o `tv3ws` guardou |
 | Outras capacidades | Só `location`, `preparationTime` e `state` são guardadas, as que a Tabela C.81 mostra |
+
+O que fica de fora nos `<effect>` do NCL:
+
+- A preparação do efeito termina no documento sem esperar o renderizador, seja qual for o
+  `preparationTime` dele, e o renderizador que perde o atuador não termina o efeito no documento.
+- O renderizador recebe a Tabela A.42 quando entra no efeito, e não no início da aplicação.
+- O motor ainda não passa ao efeito a posição do `<region>` (`location`, `direction`, `azimuthal` e
+  `polar`) nem a `location` posta no `<effect>` ou no descritor dele
+  ([motadv/Ginga-NCL4#3](https://github.com/motadv/Ginga-NCL4/issues/3)): hoje todo efeito vai a
+  todos os renderizadores do tipo.
 
 ### Dispositivos remotos do Ginga-NCL
 

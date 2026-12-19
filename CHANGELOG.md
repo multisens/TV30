@@ -44,6 +44,14 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
 - `tv3ws` relays the messages and the registrations of the remote devices of
   every class, and the `remote-device` events, also in 2.0, on
   `aop/remote-devices/<class>/...`.
+- The `<effect>` elements of an NCL application reach the sensory effect
+  renderers through `aop-sensory-effect-manager` (A.3.19, A.4.8): the engine
+  publishes each action on `aop/<sid>/<appId>/doc/effects`, and the manager
+  takes it to every connected renderer of the type at the position of the
+  effect, local or remote, with the `id` of the element as `nodeId`. A
+  renderer that comes during the effect enters it in its state; one that
+  aborts leaves it. A C.6.16.3 command on a type an `<effect>` runs on gets
+  error 200, and an `<effect>` leaves out the renderers a command runs on.
 
 ### Changed
 

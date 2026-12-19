@@ -234,14 +234,17 @@ export const mqttTopics: NameTree = {
             publisher: '<code>ncl-engine</code>, <code>ncl-player</code>, ' + CC,
             subscriber: '<code>ncl-engine</code>, <code>ncl-player</code>, ' + CC,
             retained: 'misto, conforme a folha; o inventário de nós (<code>.../doc/nodes</code>) e as listas '
-                + 'de dispositivos (<code>.../doc/devices/&lt;classe&gt;</code>) são retidos',
+                + 'de dispositivos (<code>.../doc/devices/&lt;classe&gt;</code>) são retidos; as ações sobre '
+                + 'os <code>&lt;effect&gt;</code> (<code>.../doc/effects</code>) não',
             schema: true,
             carries: 'O documento da aplicação NCL em execução: o inventário de nós, com o '
                 + '<code>deviceId</code> de cada cópia de nó para um dispositivo remoto; o estado, as ações e '
                 + 'os relatos de cada nó, com um esquema por folha; e, do Remote Device Manager do '
                 + 'Ginga-NCL, a lista dos dispositivos disponíveis de cada classe, em ordem de '
                 + 'disponibilidade, com os tipos e os tamanhos de tela (A.3.20.4, Tabela A.19), e os '
-                + 'relatos das cópias, com o dispositivo que os fez.',
+                + 'relatos das cópias, com o dispositivo que os fez. Em <code>.../doc/effects</code>, cada '
+                + 'ação do motor sobre um <code>&lt;effect&gt;</code>, com o tipo e as propriedades, ao gestor '
+                + 'de efeitos sensoriais (A.3.19, A.4.8).',
         }),
         topic({
             name: 'aop/remote-devices/cleared',
