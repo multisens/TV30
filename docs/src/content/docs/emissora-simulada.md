@@ -115,6 +115,18 @@ Todos no canal 10:
 | 1003 | `Broadcast` | `STORED_AUTOSTART`: lançada quando o Application Context Cache a tem completa, e servida dele quando o carrossel não a oferece |
 | 1004 | `Broadcast`, com o vídeo do 1002 | Aplicação NCL (`TV30-Ginga-NCL`) `AUTOSTART` num pacote de entrada (`app.pkg`), com o documento `main.ncl`, na origem `ctx-<h>` |
 
+A aplicação NCL do 1004 responde às teclas coloridas, que no teclado são F1 a F4:
+
+| Tecla | O que faz |
+|---|---|
+| Vermelha (F1) | Esconde a legenda |
+| Verde (F2) | Mostra a legenda e sobe para 8 a intensidade do vento |
+| Amarela (F3) | Para o painel no dispositivo remoto e o vento |
+| Azul (F4) | Inicia o painel `remote` num dispositivo remoto da classe `ncl-360-vr` e o efeito de vento (`<effect>` `WindType`, intensidade 5) nos renderizadores de efeitos sensoriais |
+
+O painel remoto só é apresentado se houver um dispositivo `ncl-360-vr` registrado, e o vento, se
+houver um renderizador do tipo `WindType`, local ou remoto.
+
 ## O vídeo
 
 Cada fluxo é um vídeo pré-gravado, repetido em loop como se fosse ao vivo. Toda resposta é função da

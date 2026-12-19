@@ -22,6 +22,9 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
   the document of the entry point and follows each change of application and
   of service.
 - Example service 1004, with an NCL application delivered by the carousel.
+  Its color keys show and hide a caption, start and stop a node on a remote
+  device of the `ncl-360-vr` class and a wind `<effect>`, and raise the
+  intensity of the wind.
 - The Player of the NCL engine is served on the origin of the NCL application,
   with the key bridge, starts without a click and lets the video show through.
   A BACK the NCL document does not take ends the application, as a Back an
@@ -52,6 +55,9 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
   renderer that comes during the effect enters it in its state; one that
   aborts leaves it. A C.6.16.3 command on a type an `<effect>` runs on gets
   error 200, and an `<effect>` leaves out the renderers a command runs on.
+- The `docker-compose.tv30.yml` of `ginga-ncl` (`make up TV30=1`) runs the
+  engine of a working copy of that repository inside the testbed, in place of
+  `ncl-engine`.
 
 ### Changed
 
