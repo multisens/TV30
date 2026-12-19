@@ -207,7 +207,7 @@ O `./tv30 down` o derruba junto com os outros containers.
 |---|---|
 | `MQTT_HOST` | O broker, `host` ou `host:porta` (porta padrão 1883) |
 | `DRIVER_ID` | O nome do renderizador nos tópicos, em minúsculas, dígitos e `-`; o compose dá `simulated-1` |
-| `RENDERER_TYPES` | Os tipos simulados, separados por vírgulas, cada um `<tipo da Tabela C.81>:<location>:<preparationTime em ms>`; o compose dá `LightType:center:500,WindType:front:1000`, e o `.env` da raiz pode trocá-los |
+| `RENDERER_TYPES` | Os tipos simulados, separados por vírgulas, cada um `<tipo da Tabela C.81>:<location>:<preparationTime em ms>`, com a `location` em `x:y:z` (A.3.19) ou numa coordenada (inter)cardinal (`N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`); o compose dá `LightType:center:*:front:500,WindType:N:1000`, e o `.env` da raiz pode trocá-los |
 | `LOG_LEVEL` | `ERROR`, `INFO` (padrão) ou `DEBUG` |
 
 ## Desenvolver e testar

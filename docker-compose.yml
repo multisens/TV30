@@ -214,7 +214,8 @@ services:
   # registered with the sensory effect manager of aop-cc on the broker; on
   # demand, to try the sensory effects or as the start of a specific
   # renderer: `docker compose up -d sensory-effect-renderer-sim`. Each
-  # RENDERER_TYPES item is <type of Table C.81>:<location>:<preparation ms>.
+  # RENDERER_TYPES item is <type of Table C.81>:<location>:<preparation ms>,
+  # the location x:y:z (NCL 3D location) or an (inter)cardinal coordinate.
   sensory-effect-renderer-sim:
     profiles: ["sensory-effects"]
     image: ${DOCKERHUB_NS:-tv30}/tv30-aop-cc:${IMAGE_TAG:-dev}
@@ -226,7 +227,7 @@ services:
     environment:
       MQTT_HOST: mqtt-broker
       DRIVER_ID: simulated-1
-      RENDERER_TYPES: ${RENDERER_TYPES:-LightType:center:500,WindType:front:1000}
+      RENDERER_TYPES: ${RENDERER_TYPES:-LightType:center:*:front:500,WindType:N:1000}
     depends_on:
       mqtt-broker:
         condition: service_started

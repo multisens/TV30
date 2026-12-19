@@ -66,6 +66,10 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
 - The nodes of `app:doc-nodes:{serviceContextId}` carry the `src` of a media
   node, and its `mimeType` and `device` only where the node has them; `device`
   is the value of the `device` property of the node.
+- The `location` of each type in `RENDERER_TYPES` of the
+  `sensory-effect-renderer-sim` is an NCL 3D location (`x:y:z`) or an
+  (inter)cardinal coordinate, as Table A.45 gives it; the defaults are
+  `LightType:center:*:front:500,WindType:N:1000`.
 - `tv3ws` refuses to start when `TV30_TLS_DIR` is set and its key or
   certificate cannot be read, instead of falling back to `HTTPS_KEY` and
   `HTTPS_CERT`.
