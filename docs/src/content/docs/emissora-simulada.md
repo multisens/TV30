@@ -159,8 +159,15 @@ O guia ainda não chega ao receptor: hoje só sai na [exportação](#exportar-o-
 
 O serviço pode levar eventos no fluxo DASH (ISO/IEC 23009-1, 5.10), que chegam à aplicação no instante
 declarado ([Eventos de mídia na aplicação](../aop-shell/#eventos-de-mídia-na-aplicação)). Há dois
-lugares, e um serviço pode usar os dois: a MPD (`mpd.json`) e a caixa `emsg` dos segmentos de áudio
-(`emsg.json`). O 1001 é o exemplo:
+caminhos, e o resultado na aplicação é o mesmo:
+
+| Arquivo | Por onde o evento vai | Quando o receptor o conhece |
+|---|---|---|
+| `mpd.json` | escrito na MPD, no `EventStream` | ao buscar a MPD |
+| `emsg.json` | *inband*: dentro do segmento de áudio, na caixa `emsg` | ao baixar o segmento |
+
+Cada evento é declarado num só dos dois; nos dois, a aplicação o recebe duas vezes. Um serviço pode
+usar os dois arquivos, para eventos diferentes, como o 1001:
 
 ```json title="mpd.json"
 {
@@ -198,6 +205,9 @@ lugares, e um serviço pode usar os dois: a MPD (`mpd.json`) e a caixa `emsg` do
 
 - O tempo se conta do início do loop, em unidades do `timescale`, e o evento se repete a cada volta. Um
   tempo além do fim do loop é recusado.
+- Os eventos não vão todos de uma vez. O da MPD entra nela quando o segmento de vídeo em que ele começa
+  fica disponível, e sai quando esse segmento deixa a janela ao vivo; o *inband* vai no segmento de áudio
+  em que começa. Eventos do mesmo segmento vão juntos.
 - Com eventos, todos os fluxos do serviço têm loop da mesma duração.
 - O esquema `urn:sbtvd:event:editing:2025` é o dos comandos de edição NCL (ABNT NBR 25608, A.3.22.2), que
   vão para a plataforma, e não para a aplicação. O 1004 traz dois, que mudam a cor da legenda.
