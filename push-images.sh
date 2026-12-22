@@ -23,6 +23,9 @@ if [ -z "$NS" ]; then
     exit 1
 fi
 
+# Platform of the published images, whatever the one of this machine.
+PLATFORM="linux/amd64"
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 c_cyan='\033[1;36m'; c_green='\033[1;32m'; c_red='\033[1;31m'; c_off='\033[0m'
@@ -36,6 +39,8 @@ declare -a APPS=(
     "tv30-aop-shell|aop-shell|aop-shell/Dockerfile"
     "tv30-bcast-sim|bcast-sim|bcast-sim/Dockerfile"
     "tv30-aop-cc|aop-cc|aop-cc/Dockerfile"
+    "tv30-ncl-engine|ginga-ncl/engine|ginga-ncl/engine/Dockerfile"
+    "tv30-ncl-player|ginga-ncl/player|ginga-ncl/player/Dockerfile"
 )
 
 # (infrastructure) name|context relative to ROOT|dockerfile relative to ROOT
@@ -51,7 +56,7 @@ if [ "$NO_BUILD" != "--no-build" ]; then
         IFS='|' read -r name ctx df <<< "$entry"
         echo
         echo "  -> ${NS}/${name}:${TAG}"
-        docker build -t "${NS}/${name}:${TAG}" -f "${ROOT}/${df}" "${ROOT}/${ctx}"
+        docker build --platform "$PLATFORM" -t "${NS}/${name}:${TAG}" -f "${ROOT}/${df}" "${ROOT}/${ctx}"
     done
     ok "Build concluido"
 fi

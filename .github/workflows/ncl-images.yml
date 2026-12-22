@@ -1,0 +1,51 @@
+# Builds the images of the Ginga-NCL engine and of its Player from the
+# ginga-ncl submodule and publishes them on Docker Hub, when the pointer of
+# the submodule changes.
+name: ncl-images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ginga-ncl'
+      - '.github/workflows/ncl-images.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ncl-images
+
+jobs:
+  build-image:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [engine, player]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the ginga-ncl submodule
+        id: submodule
+        run: |
+          git submodule update --init --depth 1 ginga-ncl
+          echo "sha=$(git rev-parse HEAD:ginga-ncl)" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push tv30-ncl-${{ matrix.component }}
+        uses: docker/build-push-action@v5
+        with:
+          context: ginga-ncl/${{ matrix.component }}
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/tv30-ncl-${{ matrix.component }}:${{ steps.submodule.outputs.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/tv30-ncl-${{ matrix.component }}:latest
