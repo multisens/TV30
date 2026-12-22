@@ -115,11 +115,13 @@ depois da gravação, e o `tv3ws` libera os recursos dele (C.4.4).
   grava a origem em `origins:associated` e a aplicação em `session:current-app` ao lançar, e as
   apaga ao encerrar. Na partida do `aop-cc`, limpa as duas.
 - **Troca:** o fim da aplicação que sai é publicado antes do início da que entra.
-- **Teclas:** a origem é outra, e a casca entrega a tecla, o `timeupdate` e o `stream_event` por
-  `postMessage`. A comporta põe em todo documento HTML da aplicação, antes de `</head>`, a ponte
-  `/.tv30/bridge.js`, que dispara o `keydown` no elemento em foco do documento (B.5.1). A
-  aplicação não inclui nada. A aplicação NCL recebe as teclas no Player do motor Ginga-NCL, que a
-  comporta serve na origem dela com a mesma ponte.
+- **Teclas:** a origem é outra, e a casca entrega a tecla e os eventos de mídia por `postMessage`. A
+  comporta põe em todo documento HTML da aplicação, antes de `</head>`, a ponte `/.tv30/bridge.js`,
+  que dispara o `keydown` no elemento em foco do documento (B.5.1). A aplicação não inclui nada. A
+  aplicação NCL recebe as teclas no Player do motor Ginga-NCL, que a comporta serve na origem dela
+  com a mesma ponte.
+- **Eventos de mídia:** a ponte dispara no documento da aplicação dois `CustomEvent`, `media-player` e
+  `dash-stream` ([Eventos de mídia na aplicação](#eventos-de-mídia-na-aplicação)).
 - **Som:** o quadro da camada permite reprodução automática (`allow="autoplay"`), e a mídia da
   aplicação toca com som sem um gesto do espectador na página dela.
 - **Esc e Menu**, com uma aplicação de emissora, vão para ela como `BrowserBack` e `ContextMenu`
@@ -130,6 +132,43 @@ depois da gravação, e o `tv3ws` libera os recursos dele (C.4.4).
   nenhuma mídia ou script tem o controle das teclas (A.3.9).
 - **Home** é a função fixa de início: encerra a aplicação mesmo quando ela cancela o Back. PageUp
   e PageDown, a troca de canal, só vão para o log.
+
+### Eventos de mídia na aplicação
+
+A aplicação de emissora na tela ouve os eventos no próprio documento, sem incluir nada:
+
+```js
+document.addEventListener('media-player', (event) => {
+    console.log(event.detail.eventType);
+});
+document.addEventListener('dash-stream', (event) => {
+    console.log(event.detail.schemeIdUri, event.detail.data);
+});
+```
+
+**`media-player`** traz a reprodução da mídia do serviço, com o corpo da ABNT NBR 25608, C.6.6.4
+(Tabela C.29), no `detail`:
+
+| `eventType` | Quando | Outros campos |
+|---|---|---|
+| `started`, `paused`, `resumed`, `stopped` | a reprodução começa, pausa, continua ou é encerrada | |
+| `waiting`, `canPlay` | falta mídia no buffer; há o bastante para tocar | |
+| `playbackRateChange` | a velocidade muda | `playbackRate` |
+| `adaptationChange` | o tocador passa a outra representação do vídeo | `width`, `height`, `bitrate` |
+| `timeupdate` | o tempo avança, algumas vezes por segundo | `currTime`, em milissegundos |
+| `error` | o tocador falha ou o fluxo é recusado | `code` e `message`, os do tocador |
+
+**`dash-stream`** traz cada evento do fluxo DASH, da MPD ou *inband*, no instante em que ele começa, com
+o corpo da C.6.6.9 (Tabela C.36): `schemeIdUri`, `eventTime` e, quando houver, `value`, `currentTime`,
+`duration`, `id` e `data`; os tempos são em segundos. O `data` que não é UTF-8 vem em Base64, com
+`base64Encoded`. Um fluxo HLS não tem esses eventos.
+
+Os comandos de edição NCL (`urn:sbtvd:event:editing:2025`; A.3.22.2) não vão para a aplicação: a casca os
+publica em `video/event` assim que chegam ([Mensageria (MQTT)](../mensageria/#os-tópicos)). Nenhum
+componente os executa ainda.
+
+A aplicação só recebe o que acontece com ela na tela; o `started` de uma mídia que começou antes não se
+repete.
 
 ### Teclas na camada de interface
 

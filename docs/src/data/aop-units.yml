@@ -44,7 +44,7 @@
   sections: '7.3'
   status: implemented
   box: core-media
-  note: MPD na SLS, com SegmentTimeline; segmentos pela comporta, por radiodifusão, ou direto da emissora, por banda larga.
+  note: MPD na SLS, com SegmentTimeline; segmentos pela comporta, por radiodifusão, ou direto da emissora, por banda larga; eventos na MPD e inband.
 - id: aop-hls-streams
   nature: fonte de dados
   sections: '7.4'
@@ -61,7 +61,7 @@
   sections: 7.6, 7.6.1, 7.6.2, 7.6.3
   status: partial
   box: core-media
-  note: O elemento de vídeo da casca, com video.js para HLS e dash.js para DASH; sem controle de legenda, de língua de sinais nem das preferências do perfil.
+  note: O elemento de vídeo da casca, com video.js para HLS e dash.js para DASH; entrega à aplicação os eventos da reprodução e do fluxo DASH. Sem controle de legenda, de língua de sinais nem das preferências do perfil.
 - id: aop-platform-capabilities
   nature: fonte de dados
   sections: '7.7'
@@ -1038,7 +1038,7 @@
   status: partial
   box: ginga-ncl
   group: ncl
-  note: Atribuição de propriedade, ciclo de vida do documento e inclusão e remoção de nó, interface e elo. Faltam saveDocument e os comandos das bases do head, da base privada e da aplicação; os comandos chegam só de um script NCLua, e não da transmissão.
+  note: Atribuição de propriedade, ciclo de vida do documento e inclusão e remoção de nó, interface e elo. Faltam saveDocument e os comandos das bases do head, da base privada e da aplicação; os comandos executados são só os de um script NCLua; os da transmissão chegam ao tópico video/event, e ninguém os executa.
 - id: ncl-multiDevice
   nature: API
   sections: A.3.20

@@ -53,6 +53,8 @@ servicos/<serviceId>/
     usbd.json                       a USBD (opcional)
     prrd.json                       a PRRD (opcional)
     sg.json                         o Service Guide (opcional)
+    mpd.json                        os eventos da MPD (opcional)
+    emsg.json                       os eventos inband dos segmentos (opcional)
     simulacao.json                  recepção, ciclos do carrossel e repetição da grade (opcional)
     fluxos/<streamId>.json          declaração de cada fluxo
     segmentos/<streamId>/           segmento de inicialização e segmentos de mídia
@@ -87,6 +89,7 @@ Um campo derivado escrito num arquivo faz o arquivo ser recusado, mesmo com o va
 | `BAM`, na BAMT; `globalServiceId`, no BAM | do `bam.json` de cada serviço; da SLT |
 | `serviceId`, na USBD; o `BasePattern` igual ao `MPD.BaseURL` | da SLT; da `LIVE_BASE_URL`, na configuração `Broadband` |
 | `Content-Length` e `Transfer-Length`, na S-TSID | do próprio arquivo |
+| o `id` de cada evento; `InbandEventStream`, na MPD | da volta do loop e da ordem do evento; do `emsg.json` |
 | o contexto de cada aplicação no `appContextIdList` da S-TSID | do `lctTSIRef` da BALD |
 
 No `appContextIdList` se escreve só o contexto que nenhum `lctTSIRef` dá ao fluxo, como o do 1001.
@@ -152,6 +155,53 @@ seguinte. No `serviceGuide` do `simulacao.json`:
 
 O guia ainda não chega ao receptor: hoje só sai na [exportação](#exportar-o-que-o-receptor-recebe).
 
+### Os eventos do fluxo
+
+O serviço pode levar eventos no fluxo DASH (ISO/IEC 23009-1, 5.10), que chegam à aplicação no instante
+declarado ([Eventos de mídia na aplicação](../aop-shell/#eventos-de-mídia-na-aplicação)). Há dois
+lugares, e um serviço pode usar os dois: a MPD (`mpd.json`) e a caixa `emsg` dos segmentos de áudio
+(`emsg.json`). O 1001 é o exemplo:
+
+```json title="mpd.json"
+{
+    "Period": [
+        {
+            "EventStream": [
+                {
+                    "schemeIdUri": "urn:example:message",
+                    "value": "mpd",
+                    "timescale": 1000,
+                    "Event": [
+                        { "presentationTime": 4000, "duration": 6000, "text": "Evento da MPD, aos 4 s do loop" }
+                    ]
+                }
+            ]
+        }
+    ]
+}
+```
+
+```json title="emsg.json"
+{
+    "emsg": [
+        {
+            "scheme_id_uri": "urn:example:message",
+            "value": "inband",
+            "timescale": 1000,
+            "presentation_time": 20000,
+            "event_duration": 6000,
+            "message_data": "Evento inband, aos 20 s do loop"
+        }
+    ]
+}
+```
+
+- O tempo se conta do início do loop, em unidades do `timescale`, e o evento se repete a cada volta. Um
+  tempo além do fim do loop é recusado.
+- Com eventos, todos os fluxos do serviço têm loop da mesma duração.
+- O esquema `urn:sbtvd:event:editing:2025` é o dos comandos de edição NCL (ABNT NBR 25608, A.3.22.2), que
+  vão para a plataforma, e não para a aplicação. O 1004 traz dois, que mudam a cor da legenda.
+
 ## Conferir uma pasta de emissão
 
 O `bcast-sim` confere uma pasta de emissão sem subir o testbed, com as mesmas regras que aplica ao
@@ -183,6 +233,8 @@ derivado e mostra a descrição. No VS Code, nas configurações do projeto que 
         { "fileMatch": ["**/servicos/*/usbd.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/usbd.schema.json" },
         { "fileMatch": ["**/servicos/*/prrd.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/prrd.schema.json" },
         { "fileMatch": ["**/servicos/*/sg.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/sg.schema.json" },
+        { "fileMatch": ["**/servicos/*/mpd.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/mpd.schema.json" },
+        { "fileMatch": ["**/servicos/*/emsg.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/emsg.schema.json" },
         { "fileMatch": ["**/servicos/*/simulacao.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/simulacao-servico.schema.json" },
         { "fileMatch": ["**/servicos/*/fluxos/*.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/fluxo.schema.json" }
     ]
@@ -224,7 +276,7 @@ Todos no canal 10:
 
 | Serviço | Entrega | Aplicação |
 |---|---|---|
-| 1001 | `Broadband`: o fluxo vem direto do `bcast-sim` | `AUTOSTART` por `bbandEntryPointUrl`, servida pela comporta na origem `bb-<h>` |
+| 1001 | `Broadband`: o fluxo vem direto do `bcast-sim` | `AUTOSTART` por `bbandEntryPointUrl`, servida pela comporta na origem `bb-<h>`; mostra os eventos de mídia que recebe |
 | 1002 | `Broadcast`: o fluxo e a aplicação passam pelo carrossel | `AUTOSTART` num pacote de entrada (`app.pkg`), na origem `ctx-<h>`; `aviso.txt` vence antes da passagem seguinte |
 | 1003 | `Broadcast` | `STORED_AUTOSTART`: lançada quando o Application Context Cache a tem completa, e servida dele quando o carrossel não a oferece |
 | 1004 | `Broadcast`, com o vídeo do 1002 | Aplicação NCL (`TV30-Ginga-NCL`) `AUTOSTART` num pacote de entrada (`app.pkg`), com o documento `main.ncl`, na origem `ctx-<h>` |
@@ -284,9 +336,6 @@ declaração nenhuma se alguma falhar.
 
 `scripts/make-example.sh [1001|1002]` refaz os fluxos sintéticos dos exemplos: barras de cor com o
 número do serviço e um contador de quadros, e um bipe a cada segundo.
-
-Os eventos de fluxo (`video/event`, repassados à aplicação como `stream_event`) não têm publicador: o
-`bcast-sim` ainda não os gera.
 
 ## Desenvolver e testar
 

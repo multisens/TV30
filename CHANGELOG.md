@@ -26,6 +26,12 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
   does not reach the receiver yet: only the export has it.
 - `npm run export-emission`, in `bcast-sim`, writes the complete tables and
   fragments of an emission folder, as the receiver gets them.
+- Events in the DASH streams of `bcast-sim`, declared per service in the
+  emission folder: in the MPD (`mpd.json`) and inband (`emsg.json`), repeated
+  on every loop (ISO/IEC 23009-1, 5.10). Example services 1001 and 1004 have
+  them.
+- NCL editing commands carried by the DASH stream (A.3.22.2) are published on
+  the `video/event` topic as they arrive; no component runs them yet.
 
 ### Changed
 
@@ -34,6 +40,11 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
   decides; the simulator fills the derived ones and refuses them when
   written. What only the simulation has is in `simulacao.json`. A folder in
   the previous format is refused; `npm run migrate` converts it.
+- Broadcaster applications get the media events as two `CustomEvent`s on their
+  document: `media-player`, with the playback events of C.6.6.4, and
+  `dash-stream`, with the DASH events of C.6.6.9 at their start time. They
+  replace `timeupdate` and `stream_event`; the media time is now in
+  milliseconds.
 
 ## [1.10.0] - 2026-12-19
 

@@ -484,12 +484,12 @@ export const mqttTopics: NameTree = {
         }),
         topic({
             name: 'video/event',
-            publisher: NONE,
-            subscriber: TV_PAGE,
+            publisher: TV_PAGE,
+            subscriber: NONE,
             retained: 'não',
             schema: true,
-            carries: 'Um evento do fluxo, repassado à aplicação da camada de gráficos como '
-                + '<code>stream_event</code>.',
+            carries: 'Um comando de edição NCL do fluxo DASH (A.3.22.2), com o corpo da Tabela C.36, '
+                + 'assim que o tocador o recebe; <code>eventTime</code> é o instante em que ele vale.',
         }),
         topic({
             name: 'errors/<client_id>',
