@@ -109,8 +109,9 @@
 - id: aop-private-base-manager
   nature: componente
   sections: '7.11'
-  status: absent
+  status: partial
   box: core-state
+  note: No aop-cc, no Redis. As bases de cada serviço, com a PBDS da Tabela 5, e os comandos de edição da transmissão. Faltam as variáveis persistentes (D.7), a memória externa e a edição do documento de uma aplicação que não está no ar.
 - id: aop-application-catalog
   nature: interface de usuário
   sections: 8.1, 8.2, 8.3, E, E.1, E.1.2; OG 8, OG 12.2, OG 12.2.1, OG 12.4, OG 12.4.1, OG 12.4.2, OG 12.4.3, OG 12.4.4, OG 12.4.5, OG 12.4.6, OG E.1
@@ -209,7 +210,7 @@
   sections: 3.11, 7.5, 10.1
   status: implemented
   box: core-state
-  note: No aop-cc, no Redis. Guarda os arquivos das aplicações STORED_*, com quota por contexto de serviço DTV e despejo do contexto de último acesso mais antigo.
+  note: No aop-cc, no Redis. Guarda os arquivos das aplicações STORED_*, com quota por contexto de serviço DTV e despejo na ordem da 10.3.3.
 - id: aop-bald
   nature: formato de dados
   sections: 10.1, 10.1.1, 10.1.2, 10.1.3
@@ -225,9 +226,9 @@
 - id: aop-memory-requirements
   nature: requisito transversal
   sections: 10.3, 10.3.1, 10.3.2, 10.3.3
-  status: partial
+  status: implemented
   box: general
-  note: Teto de cinco perfis, quota de 20 MB de dados privados por perfil e serviço, e quota e total do Application Context Cache, com descarte por último acesso; os dados privados ficam fora do total e do descarte.
+  note: Teto de cinco perfis, quota de 20 MB de dados privados por perfil e serviço, quota por serviço de aplicações persistidas e cache, e um total para os dois, com o descarte na ordem da 10.3.3. O dimensionamento de hardware não se aplica.
 - id: aop-http-user-agent
   nature: requisito transversal
   sections: 10.4, B.6.1, D.5.9
@@ -1038,7 +1039,7 @@
   status: partial
   box: ginga-ncl
   group: ncl
-  note: Atribuição de propriedade, ciclo de vida do documento e inclusão e remoção de nó, interface e elo. Faltam saveDocument e os comandos das bases do head, da base privada e da aplicação; os comandos executados são só os de um script NCLua; os da transmissão chegam ao tópico video/event, e ninguém os executa.
+  note: Atribuição de propriedade, ciclo de vida do documento e inclusão e remoção de nó, interface e elo. Os comandos da transmissão e os de um script NCLua são executados; os da base privada e da aplicação, só os da transmissão. Faltam os comandos das bases do head.
 - id: ncl-multiDevice
   nature: API
   sections: A.3.20

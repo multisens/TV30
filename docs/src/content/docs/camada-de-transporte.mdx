@@ -151,10 +151,38 @@ a comporta o serve do cache. O serviço 1003 do exemplo tem uma aplicação assi
 | `STORED_REMOVE` | os arquivos do contexto saem |
 | `clearAppContextCacheDate` | saem os arquivos com `Last-Modified` anterior à data |
 
-Cada contexto tem uma quota (`CACHE_QUOTA_BYTES`), e o objeto que a passaria não é guardado. O cache
-tem um total (`CACHE_TOTAL_BYTES`): passado o total, sai inteiro o contexto de último acesso mais
-antigo. Toda leitura conta como acesso. As chaves estão em
-[Modelo de dados Redis](../modelo-redis/#as-famílias-de-chave).
+Cada contexto tem uma quota (`CACHE_QUOTA_BYTES`), e o objeto que a passaria não é guardado. O cache,
+as aplicações persistidas e os dados privados dos perfis têm um total (`CACHE_TOTAL_BYTES`). Passado o
+total, saem nesta ordem, cada um pelo último acesso mais antigo (10.3.3): o cache de um serviço, uma
+aplicação persistida, os dados privados de um perfil num serviço. Toda leitura conta como acesso. As
+chaves estão em [Modelo de dados Redis](../modelo-redis/#as-famílias-de-chave).
+
+## As bases privadas
+
+Cada serviço tem uma base privada padrão, cujo `baseId` é o `globalServiceId`, e uma base aninhada nela
+para cada `appContextId` da BALD (7.11). A sintonia abre e ativa a base padrão; a saída do serviço as
+fecha, e só ficam as aplicações persistidas. Uma aplicação `STORED_AUTOSTART` ou `STORED_PRESENT` é
+persistida quando todos os arquivos dela estão no cache. Para ver as bases de um serviço:
+
+```bash
+docker exec redis redis-cli HGETALL private-base:pbds:urn:sbtvd:tv3.0:service:1004
+```
+
+A emissora as controla pelos comandos de edição do fluxo DASH (A.3.22.2), declarados no `mpd.json` ou no
+`emsg.json` do serviço ([Emissora simulada](../emissora-simulada/)):
+
+| Comando | O que acontece |
+|---|---|
+| `openBase`, `activateBase`, `deactivateBase`, `closeBase`, `removeBase` | muda o `state` da base; só uma fica ativa por vez, e as aplicações de uma base que deixa de estar ativa são encerradas |
+| `saveBase`, `saveApplication`, `saveDocument` | persiste a aplicação que tem todos os arquivos guardados; a que está no ar é encerrada antes, menos no `saveBase` |
+| `addApplication`, `addDocument` | põe na base uma aplicação da BALD, sem a iniciar; com `minResourceURIList` ou `NVStorageURIList`, os arquivos dela passam a ser guardados |
+| `removeApplication`, `removeDocument` | encerra a aplicação e a tira da base e do cache, até a próxima BALD |
+| `startDocument`, `stopDocument` | inicia ou encerra a aplicação |
+| `pauseDocument`, `resumeDocument`, `setPropertyValue`, `addNode`, `removeNode`, `addInterface`, `removeInterface`, `addLink`, `removeLink` | altera o documento NCL no ar |
+
+O documento alterado fica na base e é ele que abre quando a aplicação volta, até a base fechar (se a
+aplicação não for persistida) ou o carrossel trazer uma versão nova do original. Um comando para a base
+de outro serviço é recusado, e o motivo de toda recusa está no log do `aop-cc`.
 
 ## O ciclo de vida
 
@@ -168,6 +196,7 @@ o documento do ponto de entrada.
 | `AUTOSTART`, ou sem `controlCode` | lança a aplicação quando a entrada passa a ter esse código; de várias ao mesmo tempo, a última da BALD |
 | `STORED_AUTOSTART` | o mesmo, quando o cache tem a aplicação completa |
 | `PRESENT`, `STORED_PRESENT` | não lança; lista a aplicação em `present-applications` |
+| Qualquer um, com a base privada da aplicação inativa ou fechada | não lança; encerra a aplicação no ar |
 | `DESTROY`, `KILL`, `STORED_REMOVE`, ou a entrada sai da BALD | encerra a aplicação no ar, e a Bootstrap Application volta |
 
 Com os dois pontos de entrada na BALD, vale o de banda larga. O de radiodifusão espera o `available`

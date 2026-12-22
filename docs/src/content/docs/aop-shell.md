@@ -164,8 +164,8 @@ o corpo da C.6.6.9 (Tabela C.36): `schemeIdUri`, `eventTime` e, quando houver, `
 `base64Encoded`. Um fluxo HLS não tem esses eventos.
 
 Os comandos de edição NCL (`urn:sbtvd:event:editing:2025`; A.3.22.2) não vão para a aplicação: a casca os
-publica em `video/event` assim que chegam ([Mensageria (MQTT)](../mensageria/#os-tópicos)). Nenhum
-componente os executa ainda.
+publica em `video/event` assim que chegam ([Mensageria (MQTT)](../mensageria/#os-tópicos)), e o `aop-cc`
+os executa ([As bases privadas](../camada-de-transporte/#as-bases-privadas)).
 
 A aplicação só recebe o que acontece com ela na tela; o `started` de uma mídia que começou antes não se
 repete.

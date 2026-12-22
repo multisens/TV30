@@ -199,7 +199,36 @@ export const mqttTopics: NameTree = {
             schema: true,
             carries: 'O pedido do espectador para encerrar a aplicação de emissora: o Back que a aplicação '
                 + 'não cancelou, ou a tecla Home; na aplicação NCL, o BACK que o documento não consumiu. '
-                + '<code>{serviceContextId, appId}</code>.',
+                + '<code>{serviceContextId, appId}</code>. O comando de edição <code>stopDocument</code> também o '
+                + 'publica.',
+        }),
+        topic({
+            name: 'aop/application-lifecycle-manager/start-request',
+            publisher: `${CC} (gerente das bases privadas)`,
+            subscriber: `${CC} (gerente de ciclo de vida)`,
+            retained: 'não',
+            schema: true,
+            carries: 'O pedido para iniciar uma aplicação da BALD do serviço sintonizado, do comando de edição '
+                + '<code>startDocument</code> (A.3.22.2). <code>{serviceContextId, appId}</code>.',
+        }),
+        topic({
+            name: 'aop/private-base-manager/bases',
+            publisher: `${CC} (gerente das bases privadas)`,
+            subscriber: `${CC} (gerente de ciclo de vida)`,
+            retained: 'não',
+            schema: true,
+            carries: 'O aviso de que as bases privadas de um serviço mudaram em '
+                + '<code>private-base:pbds:{serviceContextId}</code>.',
+        }),
+        topic({
+            name: 'aop/private-base-manager/application',
+            publisher: `${CC} (gerente das bases privadas)`,
+            subscriber: `${CC} (gerente de ciclo de vida e cache)`,
+            retained: 'não',
+            schema: true,
+            carries: 'Um comando de edição acrescentou à base uma aplicação do serviço sintonizado '
+                + '(<code>change</code> <code>added</code>; <code>stored</code> diz se os arquivos dela são '
+                + 'guardados) ou a tirou de lá (<code>removed</code>). Vale até a próxima BALD do serviço.',
         }),
         topic({
             name: 'aop/access-panel/client-blocked',
@@ -485,7 +514,7 @@ export const mqttTopics: NameTree = {
         topic({
             name: 'video/event',
             publisher: TV_PAGE,
-            subscriber: NONE,
+            subscriber: `${CC} (gerente das bases privadas)`,
             retained: 'não',
             schema: true,
             carries: 'Um comando de edição NCL do fluxo DASH (A.3.22.2), com o corpo da Tabela C.36, '

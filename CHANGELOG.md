@@ -30,8 +30,15 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
   emission folder: in the MPD (`mpd.json`) and inband (`emsg.json`), repeated
   on every loop (ISO/IEC 23009-1, 5.10). Example services 1001 and 1004 have
   them.
-- NCL editing commands carried by the DASH stream (A.3.22.2) are published on
-  the `video/event` topic as they arrive; no component runs them yet.
+- Private bases of each DTV service (7.11): one by default and one for each
+  Application Context ID, opened on tuning and closed on leaving the service,
+  when only the persisted applications stay.
+- NCL editing commands carried by the DASH stream (A.3.22.2) run at their
+  instant: they open, activate, save and close the private bases of the
+  service, add, start, stop and remove its applications, and change the NCL
+  document on screen. The changed document is the one that opens when the
+  application comes back. The commands for the bases of the `<head>` are
+  refused.
 
 ### Changed
 
@@ -40,6 +47,9 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
   decides; the simulator fills the derived ones and refuses them when
   written. What only the simulation has is in `simulacao.json`. A folder in
   the previous format is refused; `npm run migrate` converts it.
+- `CACHE_TOTAL_BYTES` also counts the private data of the profiles. Above it
+  leave, by the oldest last access, the cache of a service, then a persisted
+  application, then the private data of a profile in a service (10.3.3).
 - Broadcaster applications get the media events as two `CustomEvent`s on their
   document: `media-player`, with the playback events of C.6.6.4, and
   `dash-stream`, with the DASH events of C.6.6.9 at their start time. They

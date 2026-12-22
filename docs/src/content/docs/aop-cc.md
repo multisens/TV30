@@ -1,6 +1,6 @@
 ---
 title: aop-cc
-description: O componente aop-cc, o núcleo comum da plataforma - a aquisição da sinalização, a comporta de objetos, o cache de aplicações, o gerente de ciclo de vida, as capacidades da plataforma, o gestor de efeitos sensoriais e o Remote Device Manager do Ginga-NCL; como recebe as chamadas, o que troca com o resto do testbed e o que ele define onde a norma deixa em aberto.
+description: O componente aop-cc, o núcleo comum da plataforma - a aquisição da sinalização, a comporta de objetos, o cache de aplicações, o gerente das bases privadas, o gerente de ciclo de vida, as capacidades da plataforma, o gestor de efeitos sensoriais e o Remote Device Manager do Ginga-NCL; como recebe as chamadas, o que troca com o resto do testbed e o que ele define onde a norma deixa em aberto.
 ---
 
 O `aop-cc` é o lado do receptor da camada de transporte e reúne outros componentes do núcleo comum
@@ -15,7 +15,9 @@ da plataforma:
 - **Comporta.** Entrega os objetos de radiodifusão do serviço sintonizado só quando o carrossel os
   teria entregado, e serve cada aplicação de emissora na origem dela.
 - **Cache de aplicações.** Guarda no Redis os arquivos das aplicações `STORED_*`.
-- **Gerente de ciclo de vida.** Decide, pela BALD, que aplicação fica na camada de gráficos.
+- **Gerente das bases privadas.** Mantém no Redis as bases privadas de cada serviço (7.11) e executa os
+  comandos de edição que chegam no fluxo DASH (A.3.22.2).
+- **Gerente de ciclo de vida.** Decide, pela BALD e pelas bases privadas, que aplicação fica na camada de gráficos.
 - **Capacidades da plataforma.** Grava no Redis os atributos da 7.7 que a configuração dá e a
   memória não volátil disponível no contexto de serviço corrente, calculada da quota e do uso do
   cache; o `/manifest` da borda tira dali os cabeçalhos `Device-*`.
@@ -62,7 +64,8 @@ qualquer origem. Outro serviço, ou um serviço sem MPD, recebe 404.
 **Família de aplicação**, qualquer caminho em `ctx-<h>.<APPS_DOMAIN>:8081`: um arquivo da S-TSID do
 serviço sintonizado, ou uma parte de um pacote de entrada dele, cujo `appContextIdList` tem o
 `appContextId` de hash `<h>`. Uma parte segue a disponibilidade do pacote. Quando o carrossel não
-oferece o arquivo, a comporta o serve do cache, se ele estiver lá.
+oferece o arquivo, a comporta o serve do cache, se ele estiver lá. O ponto de entrada de uma aplicação
+NCL que o serviço editou é o documento guardado na base privada dela, também na família de banda larga.
 
 **Família de banda larga**, qualquer caminho em `bb-<h>.<APPS_DOMAIN>:8081`: repassado ao esquema e
 ao host do `bbandEntryPointUrl` do mesmo `appContextId`, na BALD do serviço sintonizado, com o
@@ -87,15 +90,15 @@ declarado: 502, no log. Um `OPTIONS` na família de aplicação é a pré-verifi
 `Access-Control-Allow-Headers` igual ao `Access-Control-Request-Headers` do pedido.
 
 O cache tem rotas próprias, numa porta que só o próprio container alcança: `GET /app/<appContextId>`
-diz se a aplicação está completa, e `GET /app/<appContextId>/<caminho>` devolve o arquivo.
+diz se a aplicação está completa, com os arquivos que tem e os que faltam, e `GET /app/<appContextId>/<caminho>` devolve o arquivo.
 
 ## O que troca com o resto do testbed
 
 | Canal | Assina, lê ou busca | Publica, grava ou serve |
 |---|---|---|
 | HTTP | a sinalização e os arquivos do `bcast-sim`; o servidor de cada aplicação de banda larga | a comporta, ao navegador e ao reprodutor de vídeo |
-| mensageria | a sintonia; a LLS, a SLS e o descritor de emissão de cada serviço; os eventos de objeto; o pedido de encerramento da aplicação; os avisos de registro, os eventos `remote-device` e as mensagens dos dispositivos, repassados pelo `tv3ws`; o inventário de nós, as ações sobre as cópias e os valores das propriedades delas, do motor Ginga-NCL; as ações sobre os `<effect>`, do motor Ginga-NCL; o registro e as transições de cada renderizador local; os pedidos de controle da C.6.16.3 | a LLS, a SLS, o descritor de emissão e a marca de varredura; os serviços do catálogo; a mídia do serviço sintonizado; os eventos de objeto; o estado da aplicação, a aplicação da camada de gráficos e as aplicações `PRESENT`; os pedidos aos renderizadores e a resposta a cada pedido de controle; a mudança do registro de renderizadores; as mensagens aos dispositivos das outras classes; a lista de dispositivos de cada classe e os relatos das cópias, ao motor Ginga-NCL |
-| armazenamento | os arquivos do cache; os registros de dispositivo remoto; a aplicação em execução, para o `appId` das mensagens ao renderizador remoto | o Application Catalog, em `services:announced`; a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*`; o `appContextId` de cada `appId` e os arquivos de cada contexto de cada serviço, em `app:contexts:*` e `app:files:*`; as capacidades da plataforma, em `platform:capabilities`; os renderizadores, em `sensory-effect-renderer:*` |
+| mensageria | a sintonia; a LLS, a SLS e o descritor de emissão de cada serviço; os eventos de objeto; os comandos de edição do fluxo; os pedidos de início e de encerramento da aplicação; os avisos de registro, os eventos `remote-device` e as mensagens dos dispositivos, repassados pelo `tv3ws`; o resultado de cada comando de edição, o inventário de nós, as ações sobre as cópias e os valores das propriedades delas, do motor Ginga-NCL; as ações sobre os `<effect>`, do motor Ginga-NCL; o registro e as transições de cada renderizador local; os pedidos de controle da C.6.16.3 | a LLS, a SLS, o descritor de emissão e a marca de varredura; os serviços do catálogo; a mídia do serviço sintonizado; os eventos de objeto; o estado da aplicação, a aplicação da camada de gráficos e as aplicações `PRESENT`; a mudança das bases privadas; os comandos de edição, ao motor Ginga-NCL; os pedidos aos renderizadores e a resposta a cada pedido de controle; a mudança do registro de renderizadores; as mensagens aos dispositivos das outras classes; a lista de dispositivos de cada classe e os relatos das cópias, ao motor Ginga-NCL |
+| armazenamento | os arquivos do cache; os registros de dispositivo remoto; a aplicação em execução, para o `appId` das mensagens ao renderizador remoto | o Application Catalog, em `services:announced`; a origem da aplicação no ar em `origins:associated` e a aplicação em `session:current-app`; os arquivos do cache, em `cache:meta:*` e `cache:body:*`; as bases privadas e os documentos editados, em `private-base:*`; o total da memória, em `memory:total`; o `appContextId` de cada `appId` e os arquivos de cada contexto de cada serviço, em `app:contexts:*` e `app:files:*`; as capacidades da plataforma, em `platform:capabilities`; os renderizadores, em `sensory-effect-renderer:*` |
 
 Toda escrita no Redis passa pelas funções da biblioteca `tv30`, que conferem o esquema. Os tópicos
 estão em [Mensageria (MQTT)](../mensageria/#os-tópicos), e as famílias de chave, em
@@ -129,10 +132,24 @@ Valores e escolhas onde a norma deixa a decisão ao receptor ou não trata o cas
 | Caso | O que o cache faz |
 |---|---|
 | Quota por contexto de serviço DTV | `CACHE_QUOTA_BYTES`, 112 MB por padrão; o objeto que a passaria não é guardado |
-| Total | `CACHE_TOTAL_BYTES`, 500 MB por padrão; passado o total, sai inteiro o contexto de último acesso mais antigo, exceto o que está sendo gravado |
+| Total | `CACHE_TOTAL_BYTES`, 500 MB por padrão, do cache, das aplicações persistidas e dos dados privados; passado o total, saem nesta ordem, pelo último acesso mais antigo, o cache de um contexto de serviço, uma aplicação persistida e os dados privados de um perfil num serviço, exceto o contexto que está sendo gravado |
 | Último acesso | Toda leitura conta como acesso |
 
 Os valores padrão são os do perfil de receptor 4K@60.
+
+### Bases privadas
+
+| Caso | O que o gerente faz |
+|---|---|
+| Bases de um serviço | A padrão, com o `globalServiceId`, e uma por `appContextId`; um `baseId` que não seja um desses é recusado |
+| Alcance da base padrão | Um comando com o `baseId` dela alcança as aplicações das bases abertas aninhadas nela |
+| Instante do comando | O `eventTime`, contado a partir do `currentTime` do tocador; a troca de serviço descarta os que esperam |
+| Base ativa | As aplicações da base ativa, e das abertas sob a base padrão ativa, podem ser lançadas |
+| `documentId` | O `appId` (Tabela A.39) ou o `id` do documento no ar |
+| `startDocument` com `interfaceId` | A aplicação abre, e o documento recomeça pela interface |
+| `startTime` já passado | O documento começa do início, com um aviso no log |
+| `location` | Só a memória interna; `extMem` é recusado |
+| Partida | Fecha as bases que ficaram abertas |
 
 ### Ciclo de vida
 
@@ -231,7 +248,7 @@ As variáveis de ambiente, conferidas na partida:
 | `NCL_PLAYER_URL` | O servidor do Player do motor Ginga-NCL, que a comporta serve em `/.tv30/ncl-player/` de toda origem de aplicação; absoluta e terminada em `/` |
 | `CACHE_PORT` | A porta das rotas do cache, alcançada em `127.0.0.1` |
 | `CACHE_QUOTA_BYTES` | A quota do cache por contexto de serviço DTV (padrão 112000000) |
-| `CACHE_TOTAL_BYTES` | O total do cache (padrão 500000000) |
+| `CACHE_TOTAL_BYTES` | O total do cache, das aplicações persistidas e dos dados privados (padrão 500000000) |
 | `LOG_LEVEL` | `ERROR`, `INFO` (padrão) ou `DEBUG` |
 | `BRAND_NAME`, `MODEL`, `FRIENDLY_NAME` | Os atributos `manufacturer`, `model` e `friendlyName` (Tabelas 2 e 3), obrigatórios; o compose dá `GenericBrand`, `GenericModel` e `TV 3.0 Receiver` |
 | `OPERATING_SYSTEM`, `OPERATING_SYSTEM_VERSION`, `VERSION_PRP`, `VERSION_TV30_AOP` | Os atributos de mesmo nome da Tabela 2, em texto |
@@ -261,6 +278,7 @@ Os pacotes do código:
 | `internal/proxy` | A comporta: a família de serviço, a de aplicação e os eventos de objeto |
 | `internal/carousel` | A S-TSID e o descritor juntos: passagens, vencimento, templates, USBD, pacote de entrada |
 | `internal/cache` | O cache de aplicações: admissão, remoção e rotas de leitura |
+| `internal/privatebase` | O gerente das bases privadas: a PBDS, os comandos de edição e o documento editado |
 | `internal/lifecycle` | O gerente de ciclo de vida: BALD, lançamento, encerramento, origem associada |
 | `internal/sensoryeffect` | O gestor de efeitos sensoriais: o registro de renderizadores, os caminhos remoto e local e o controle |
 | `internal/nclrdm` | O Remote Device Manager do Ginga-NCL: os dispositivos disponíveis de cada classe, as listas ao motor e a ponte entre as cópias de nó e os dispositivos |

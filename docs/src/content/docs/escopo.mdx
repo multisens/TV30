@@ -105,7 +105,7 @@ Partes do recorte que ainda faltam, no todo ou em parte. O detalhe por unidade e
 | Sinalização de transporte | Das tabelas LLS, só a SLT e a BAMT são emitidas | 7.2.2 |
 | Eventos de fluxo | Os eventos DASH e os eventos por faixa de segmento: a emissora simulada não os gera | 7.3 |
 | Cache por serviço | Os Filter Codes na admissão: o conjunto de códigos ativos é de `tv3ws-nrt-filters`, fora do escopo, e vazio não restringe | 7.5 |
-| Área privativa da aplicação | O Private Base Manager | 7.11 |
+| Bases privadas | As variáveis persistentes compartilhadas pelas aplicações do serviço, a memória externa (`extMem`) e a edição do documento de uma aplicação que não está no ar | 7.11, A.3.22.2, D.7 |
 | Privacidade e consentimento | O Privacy Manager, com o item "Data Privacy settings" do catálogo; a visibilidade de cada perfil por serviço existe, mas não é o consentimento da 8.8 | 8.8 |
 | Access Panel | O painel chamado durante o programa, com as aplicações que a emissora oferece. Existe só o histórico de autorizações (C.4.2.2) | 8.9 |
 | Bootstrap Application e guias | Os dados da programação: o testbed não adquire o Service Guide, e a área do programa corrente e os guias ficam vazios | 8.4 |
@@ -122,7 +122,7 @@ Partes do recorte que ainda faltam, no todo ou em parte. O detalhe por unidade e
 | NCL: transições | A apresentação: `transIn` e `transOut` são aceitos e não têm efeito | A.3.15 |
 | NCL: usuários | O nó de *user settings*, a consulta de perfis e os elos por usuário | A.3.17, A.3.20.5 |
 | NCL: interação multimodal | O reconhecimento de gestos: os elos aceitam a condição, e nada a dispara | A.3.18 |
-| NCL: comandos de edição | Os comandos vindos da transmissão, o `saveDocument` e os das bases do `<head>`; hoje só um script NCLua os envia | A.3.22 |
+| NCL: comandos de edição | Os comandos das bases do `<head>`; os de base privada e de aplicação enviados por um script NCLua | A.3.22 |
 | NCL: importação | O documento fora do pacote da aplicação, por URL absoluta | A.3.12 |
 | NCL 360 | Toda a linguagem | A.3.21 |
 | Segurança do Ginga-NCL | Todo o componente | A.4.7 |

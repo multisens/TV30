@@ -165,9 +165,21 @@ export const redisKeys: NameTree = {
             type: 'HASH',
             writer: '<code>tv3ws</code> grava, na C.6.14.5; a casca remove, junto com o perfil',
             reader: '<code>tv3ws</code>',
-            functions: ['tv30_broadcaster_attributes', 'tv30_profile_remove'],
+            functions: ['tv30_broadcaster_attributes', 'tv30_profile_remove', 'tv30_cache_put',
+                'tv30_private_base_document_write'],
             holds: 'Os atributos de emissora do perfil no serviço <code>{scid}</code>, até 20 MB, sem '
-                + 'os básicos que a C.6.14.5 não deixa redefinir.',
+                + 'os básicos que a C.6.14.5 não deixa redefinir. Contam no total da memória e são os '
+                + 'últimos a sair no despejo (10.3.3).',
+        }),
+        family({
+            name: 'user:{id}:private-data-access',
+            type: 'HASH',
+            writer: '<code>tv3ws</code>',
+            reader: 'as funções do despejo',
+            functions: ['tv30_broadcaster_attributes', 'tv30_private_data_touch', 'tv30_profile_remove',
+                'tv30_cache_put', 'tv30_private_base_document_write'],
+            holds: 'Por serviço, o instante, em ms, da última gravação ou leitura dos atributos de emissora '
+                + 'do perfil.',
         }),
         family({
             name: 'client:{id}',
@@ -224,6 +236,44 @@ export const redisKeys: NameTree = {
             functions: ['tv30_cache_put', 'tv30_cache_touch', 'tv30_cache_remove', 'tv30_cache_clear_before'],
             holds: 'O instante, em ms, da última gravação ou leitura de cada <code>appContextId</code>; o '
                 + 'contexto de serviço de último acesso mais antigo é o despejado.',
+        }),
+        family({
+            name: 'memory:total',
+            type: 'STRING',
+            writer: '<code>aop-cc</code>, na partida',
+            reader: 'as funções do despejo',
+            functions: ['tv30_memory_total'],
+            holds: 'O total, em bytes, do cache, das aplicações persistidas e dos dados privados '
+                + '(<code>CACHE_TOTAL_BYTES</code>).',
+        }),
+        family({
+            name: 'private-base:pbds:{scid}',
+            type: 'HASH',
+            writer: '<code>aop-cc</code> (gerente das bases privadas)',
+            reader: '<code>aop-cc</code>',
+            functions: ['tv30_private_base_write'],
+            holds: 'Por <code>baseId</code>, cada base privada do serviço, com as aplicações e os arquivos '
+                + 'dela, nos atributos da Tabela 5 (7.11).',
+        }),
+        family({
+            name: 'private-base:persisted',
+            type: 'SET',
+            writer: '<code>aop-cc</code> (gerente das bases privadas); o cache remove',
+            reader: '<code>aop-cc</code>, as funções do despejo',
+            functions: ['tv30_private_base_persist', 'tv30_cache_put', 'tv30_cache_remove',
+                'tv30_cache_clear_before', 'tv30_private_base_document_write', 'tv30_broadcaster_attributes'],
+            holds: 'Os <code>appContextId</code> das aplicações persistidas, que saem no despejo depois do '
+                + 'resto do cache.',
+        }),
+        family({
+            name: 'private-base:documents:{appContextId}',
+            type: 'HASH',
+            writer: '<code>aop-cc</code> (gerente das bases privadas)',
+            reader: '<code>aop-cc</code>, na comporta',
+            functions: ['tv30_private_base_document_write', 'tv30_private_base_documents_remove', 'tv30_cache_put',
+                'tv30_cache_remove'],
+            holds: 'Por <code>appId</code>, o documento NCL com o resultado dos comandos de edição do serviço '
+                + '(A.3.22.2) e o <code>Last-Modified</code> do original.',
         }),
         family({
             name: 'cache:meta:{appContextId}',
