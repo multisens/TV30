@@ -147,5 +147,5 @@ informação.
 ## Desenvolver e testar
 
 - Rodar a casca fora do Docker, com `npm run dev`:
-  [Desenvolvimento com serviço no host](../dev-local/#casca-aop-no-host).
+  [Desenvolvimento com serviço no host](../dev-local/#casca-aop-shell-no-host).
 - Os testes de unidade (`npm test`, em `aop-shell/`): [Como testar](../como-testar/).

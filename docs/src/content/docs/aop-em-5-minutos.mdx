@@ -24,9 +24,9 @@ A parte do receptor que torna isso possível é a **TV 3.0 Application-oriented 
 | Application Catalog | A tela inicial da TV: um cartão por serviço disponível | em parte |
 | Profile Manager | Os perfis de quem assiste, com preferências e dados que as aplicações podem consultar | sim |
 | Bootstrap Application | A aplicação de entrada de cada serviço, montada a partir do que a emissora anuncia; toca o vídeo do canal | em parte |
-| Broadcaster Application | Uma aplicação feita pela emissora, que roda sobre o vídeo | sim, em HTML5 |
+| Broadcaster Application | Uma aplicação feita pela emissora, que roda sobre o vídeo | sim, em HTML5; em parte, em NCL |
 | Persistent Media Player | O tocador de vídeo, que continua tocando quando as aplicações trocam | em parte |
-| Access Panel | Painel chamado durante o programa, com atalhos e as aplicações da emissora | ainda não |
+| Access Panel | Painel chamado durante o programa, com atalhos e as aplicações da emissora | só o histórico de autorizações |
 | TV 3.0 WebServices | As APIs que aplicações e aparelhos usam para falar com a TV | em parte |
 
 O estado de cada peça, em detalhe, está em [Escopo, limites e decisões](../escopo/).
@@ -47,8 +47,8 @@ O que o espectador vê é o mesmo.
 ## O caminho do espectador
 
 Da TV ligada ao programa com a aplicação da emissora, o espectador passa por quatro telas. A
-aplicação da emissora só começa depois que o serviço entra em tela cheia: antes disso, as telas da
-plataforma e a aplicação da emissora não rodam juntas.
+aplicação da emissora entra quando a sinalização do serviço manda, em tela cheia ou antes dela, e toma
+o lugar da Bootstrap Application: as telas da plataforma e a aplicação da emissora não rodam juntas.
 
 <ScreenFlow />
 

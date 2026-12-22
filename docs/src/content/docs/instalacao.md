@@ -10,14 +10,13 @@ outro e o que se pode configurar.
 ## Pré-requisitos
 
 - **Docker** com **Docker Compose v2**.
-- **Git**. Os cinco submódulos vêm por HTTPS, sem chave SSH ([Submódulos](#submódulos)).
+- **Git**. Os seis submódulos vêm por HTTPS, sem chave SSH ([Submódulos](#submódulos)).
 - **Node.js**, só para rodar os testes de unidade ou um módulo fora do Docker
   ([Como testar](../como-testar/), [Desenvolvimento com serviço no host](../dev-local/)).
 
 :::caution[Sem o `.env`, o receptor não sobe]
-O `aop-shell`, o `tv3ws`, o `aop-cc`, o `bcast-sim` e o broker só sobem com os perfis `mqtt` e `linux`
-do compose. O
-`.env.example` já os liga (`COMPOSE_PROFILES=mqtt,linux`): copie-o para `.env` antes de subir. Sem
+O `aop-shell`, o `tv3ws`, o `aop-cc`, o `bcast-sim`, o motor Ginga-NCL (`ncl-engine`), o Player dele
+(`ncl-player`) e o broker só sobem com os perfis `mqtt` e `linux` do compose. O `.env.example` já os liga (`COMPOSE_PROFILES=mqtt,linux`): copie-o para `.env` antes de subir. Sem
 eles, sobem só o Redis e a borda.
 :::
 
@@ -112,7 +111,7 @@ valem o padrão entre parênteses.
 
 | Variável | Valor | Para quê |
 |---|---|---|
-| `COMPOSE_PROFILES` | `mqtt,linux` | Liga o broker, a casca, o tv3ws, o `aop-cc` e o `bcast-sim` |
+| `COMPOSE_PROFILES` | `mqtt,linux` | `mqtt` liga o broker; `linux` liga a casca, o tv3ws, o `aop-cc`, o `bcast-sim`, o `ncl-engine` e o `ncl-player` |
 | `DOCKERHUB_NS`, `IMAGE_TAG` | `labmultisens`, `latest` | Nome e tag das imagens |
 | `EDGE_EXT_PUBLISH`, `MQTT_WS_PUBLISH` | comentadas | A porta de host da superfície externa e do WebSocket do broker ([Portas e endereços](#portas-e-endereços)) |
 | `AOP_PUBLIC_PORT` | comentada (`8080`) | A porta da tela do receptor |

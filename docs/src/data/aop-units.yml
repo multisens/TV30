@@ -61,13 +61,13 @@
   sections: 7.6, 7.6.1, 7.6.2, 7.6.3
   status: partial
   box: core-media
-  note: O elemento de vídeo (video.js) dentro da casca; sem estado próprio de legenda, língua de sinais nem preferências de perfil.
+  note: O elemento de vídeo da casca, com video.js para HLS e dash.js para DASH; sem controle de legenda, de língua de sinais nem das preferências do perfil.
 - id: aop-platform-capabilities
   nature: fonte de dados
   sections: '7.7'
   status: partial
   box: core-platform
-  note: Só marca, modelo e nome amigável, estáticos, no manifesto da descoberta.
+  note: Atributos das Tabelas 2 e 3 configurados no .env, com a memória não volátil disponível calculada, no Redis. Faltam a memória volátil e as linhas da Tabela 2 sem nome de atributo, como codecs e DRM.
 - id: aop-drm
   nature: componente
   sections: 7.7, A.4.2.10, B.4.3.2, D.5.14
@@ -83,7 +83,7 @@
   sections: 7.8, 9.3, A.4.8, A.4.8.1
   status: implemented
   box: core-state
-  note: Registro de renderizadores no armazenamento, com o caminho local e o remoto; o uso pelo formatador NCL fica fora, com a execução de aplicações Ginga-NCL.
+  note: Registro de renderizadores no armazenamento, com o caminho local e o remoto; atende a API de efeitos sensoriais e o effect das aplicações NCL.
 - id: aop-interaction-manager
   nature: componente
   sections: '7.9'
@@ -116,20 +116,20 @@
   sections: 8.1, 8.2, 8.3, E, E.1, E.1.2; OG 8, OG 12.2, OG 12.2.1, OG 12.4, OG 12.4.1, OG 12.4.2, OG 12.4.3, OG 12.4.4, OG 12.4.5, OG 12.4.6, OG E.1
   status: partial
   box: catalog-title
-  note: Lista os serviços da BAMT e dá acesso ao seletor de perfis; itens do menu, como Data Privacy settings, sem função.
+  note: Os serviços na ordem e com o agrupamento da norma, calculados no aop-cc, com acesso aos perfis, aos guias e às autorizações; falta o item Data Privacy settings, e os guias ficam vazios.
 - id: aop-bootstrap-application
   nature: interface de usuário
   sections: 8.4, 8.4.1, 8.4.2, 8.4.3, E.2; OG 8.4
   status: partial
   box: catalog-main
-  note: Instância por serviço com vídeo e tela cheia; o parâmetro de lançamento de 8.4.2 vem fundido ao manifesto (initialMediaURLs).
+  note: Instância por serviço, com a mídia do serviço ou o initialMediaURL do lançamento; a área do programa corrente fica sem dados, porque o testbed não adquire o Service Guide.
 - id: aop-bootstrap-application-manifest
   nature: formato de dados
   sections: 8.4.4, E.1.1; OG 8.4, OG 12.2.1, OG E.1
   status: partial
   box: catalog-main
   parent: aop-bootstrap-application
-  note: JSON na BAMT; faltam campos da Tabela 6 (additionalServices, fallbackMediaURLs, entre outros) e há o campo extra initialMediaURLs.
+  note: Os campos da Tabela 6, em JSON na BAMT, e não na forma XML da norma.
 - id: aop-epg
   nature: interface de usuário
   sections: 8.5, 8.5.1, 8.5.2, 8.5.3
@@ -192,7 +192,7 @@
   sections: '6'
   status: partial
   box: lifecycle
-  note: No aop-cc, pelo controlCode da BALD do serviço sintonizado (AUTOSTART, STORED_AUTOSTART, PRESENT, STORED_PRESENT, DESTROY, KILL, STORED_REMOVE); só aplicações TV30-Ginga-HTML5 são lançadas.
+  note: No aop-cc, pelo controlCode da BALD do serviço sintonizado, para aplicações TV30-Ginga-HTML5 e TV30-Ginga-NCL; faltam o mecanismo de failsafe, a pausa e a retomada.
 - id: aop-tv2x-backward-compatibility
   nature: componente
   sections: 6; OG 11
@@ -203,7 +203,7 @@
   sections: '9.1'
   status: partial
   box: core-state
-  note: Implementado dentro do tv3ws; o registro vive na memória do processo e é só espelhado no Redis.
+  note: Dentro do tv3ws, sem ser um componente próprio; os registros vão ao Redis e as mudanças à mensageria, de onde os outros componentes os leem.
 - id: aop-application-context-cache
   nature: componente
   sections: 3.11, 7.5, 10.1
@@ -227,7 +227,7 @@
   sections: 10.3, 10.3.1, 10.3.2, 10.3.3
   status: partial
   box: general
-  note: Teto de cinco perfis e quota de 20 MB por perfil × contexto; sem despejo por último acesso na quota e sem valor ligado ao perfil de receptor.
+  note: Teto de cinco perfis, quota de 20 MB de dados privados por perfil e serviço, e quota e total do Application Context Cache, com descarte por último acesso; os dados privados ficam fora do total e do descarte.
 - id: aop-http-user-agent
   nature: requisito transversal
   sections: 10.4, B.6.1, D.5.9
@@ -238,7 +238,7 @@
   sections: 10.6, 10.6.1, 10.6.2, 10.6.3, 10.6.4, B.5.2, D.5.3
   status: partial
   box: general
-  note: Repasse de tecla à camada em foco; Esc e Menu vão à aplicação de emissora como BrowserBack e ContextMenu, e Home é a função fixa de início; sem o mapa de funções de 10.6.
+  note: 'Cada tecla vai a um destino só: avisos, aplicação de emissora, tela ou plataforma. Esc vale por Back e Home é a função de início; faltam a troca de canal e as funções sem tecla no teclado, como as coloridas.'
 - id: aop-virtual-keyboard
   nature: interface de usuário
   sections: 10.7, B.5.3
@@ -261,7 +261,7 @@
   status: partial
   box: webservices
   group: tv3ws-infrastructure
-  note: Sem a liberação de recursos compartilhados de C.4.4.
+  note: Libera os recursos do cliente no fim da aplicação e na perda da autorização; falta liberá-los quando a emissora revoga a chave do bind-token (C.4.4).
 - id: tv3ws-discovery
   nature: componente
   sections: C.3.4
@@ -856,429 +856,459 @@
 - id: ncl-structure
   nature: API
   sections: A.3.3
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
+  note: Os dois perfis da linguagem, pelo xmlns; um xmlns desconhecido é lido como o perfil principal, com aviso.
 - id: ncl-layout
   nature: API
   sections: A.3.4
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: Regiões aninhadas, por dispositivo, em % ou px, com zIndex. Os atributos de posição do efeito (location, direction, azimuthal e polar) são lidos e não usados.
 - id: ncl-components-media
   nature: API
   sections: A.3.5
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
+  note: Vídeo, áudio, imagem, texto, HTML, NCLua e documento NCL aninhado; application/x-ncl360 não é apresentado, e o nó de settings não recebe da plataforma as variáveis do grupo system.
 - id: ncl-components-context
   nature: API
   sections: A.3.5
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
 - id: ncl-interfaces-mediaContentAnchor
   nature: API
   sections: A.3.6
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: Âncoras de tempo em segundos e, em NCLua, por label. Faltam as âncoras espaciais, de texto, por quadro (first, last) e clip, e o tempo em hora do dia ou data e hora.
 - id: ncl-interfaces-compositeNodeInterface
   nature: API
   sections: A.3.6
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
 - id: ncl-interfaces-propertyAnchor
   nature: API
   sections: A.3.6
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: Leitura e atribuição de propriedades, com location, size e bounds. Falta o visible de context e body alcançar os nós filhos, e não há contentId.
 - id: ncl-interfaces-switchInterface
   nature: API
   sections: A.3.6
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
 - id: ncl-presentationSpecification-descriptor
   nature: API
   sections: A.3.7
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: A precedência entre property, descriptorParam e region é a da norma. O Player não aplica fit, scroll, balanceLevel, trebleLevel e bassLevel, reusePlayer e playerLife não têm efeito, e não há rgbChromakey.
 - id: ncl-presentationSpecification-font
   nature: API
   sections: A.3.7
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
+  note: A fonte que não carrega é ignorada.
 - id: ncl-linking
   nature: API
   sections: A.3.8
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: O descriptor do bind é conferido e não é aplicado; o xconnector só aceita id ou alias#id, e não a URI do documento.
 - id: ncl-connectors-causalConnectorFunctionality
   nature: API
   sections: A.3.9
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: Condições, ações e asserções compostas. Faltam o delay das condições e da ação composta do topo e o offset; repetitions conta uma ocorrência a menos, e ações compostas aninhadas ou em sequência com atraso podem sair fora de ordem.
 - id: ncl-connectors-connectorBase
   nature: API
   sections: A.3.9
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
 - id: ncl-presentationControl-testRule
   nature: API
   sections: A.3.10
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
+  note: Regras simples e compostas; as variáveis do grupo system não são preenchidas pela plataforma.
 - id: ncl-presentationControl-testRuleUse
   nature: API
   sections: A.3.10
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
 - id: ncl-presentationControl-contentControl
   nature: API
   sections: A.3.10
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
 - id: ncl-presentationControl-descriptorControl
   nature: API
   sections: A.3.10
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
 - id: ncl-timing
   nature: API
   sections: A.3.11
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: freeze e explicitDur em segundos; faltam o explicitDur em hora do dia e em duração ISO 8601-1.
 - id: ncl-reuse-import
   nature: API
   sections: A.3.12
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: importBase, importNCL e refer, com instSame e gradSame; só importa documento de dentro do pacote da aplicação, e não por URL absoluta.
 - id: ncl-navigationalKey
   nature: API
   sections: A.3.13
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
 - id: ncl-animation
   nature: API
   sections: A.3.14
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
 - id: ncl-transitionEffects-transitionBase
   nature: API
   sections: A.3.15
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: Só a sintaxe é aceita; nenhuma transição é apresentada.
 - id: ncl-transitionEffects-transition
   nature: API
   sections: A.3.15
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: transIn e transOut são aceitos, e o Player não apresenta a transição.
 - id: ncl-metainformation
   nature: API
   sections: A.3.16
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
 - id: ncl-users
   nature: API
   sections: A.3.17, A.3.17.1, A.3.17.2
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: Só a sintaxe de userBase e userProfile; faltam o nó de user settings, a consulta de perfis e os elos por usuário.
 - id: ncl-multimodalInteraction
   nature: API
   sections: A.3.18
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: Os elos aceitam condições de pose de mão, mas nenhum reconhecedor sobe com o testbed para dispará-las.
 - id: ncl-sensoryEffect
   nature: API
   sections: A.3.19
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
+  note: O effect vai aos renderizadores pelo gestor de efeitos sensoriais; a posição do efeito ainda não vai com ele.
 - id: ncl-editingCommands
   nature: API
   sections: A.3.22, A.3.22.1, A.3.22.2
-  status: out
+  status: partial
   box: ginga-ncl
   group: ncl
+  note: Atribuição de propriedade, ciclo de vida do documento e inclusão e remoção de nó, interface e elo. Faltam saveDocument e os comandos das bases do head, da base privada e da aplicação; os comandos chegam só de um script NCLua, e não da transmissão.
 - id: ncl-multiDevice
   nature: API
   sections: A.3.20
-  status: out
+  status: implemented
   box: ginga-ncl
   group: ncl
 - id: ncl360-structure
   nature: API
   sections: A.3.21, A.3.21.1, A.3.21.3, A.3.21.4
-  status: out
+  status: absent
   box: ginga-ncl
   group: ncl360
 - id: ncl360-layout
   nature: API
   sections: A.3.21.4
-  status: out
+  status: absent
   box: ginga-ncl
   group: ncl360
 - id: ncl360-media
   nature: API
   sections: A.3.21.4
-  status: out
+  status: absent
   box: ginga-ncl
   group: ncl360
 - id: ncl360-linking
   nature: API
   sections: A.3.21.4
-  status: out
+  status: absent
   box: ginga-ncl
   group: ncl360
 - id: ginga-ncl-parser
   nature: componente
   sections: A.1, A.2, A.3.1, A.3.2, A.3.2.1, A.3.2.2
-  status: out
+  status: implemented
   box: ginga-ncl
 - id: ginga-ncl-formatter
   nature: componente
   sections: A.4.2, A.4.3, A.4.4
-  status: out
+  status: implemented
   box: ginga-ncl
+  note: 'O container ncl-engine: executa o documento da aplicação que o gerente de ciclo de vida lança.'
 - id: ginga-ncl-media-players
   nature: componente
   sections: A.4.1
-  status: out
+  status: implemented
   box: ginga-ncl
+  note: O Player do container ncl-player, na camada de gráficos.
 - id: ginga-ncl-imperative-engine
   nature: componente
   sections: A.4.5, A.4.6
-  status: out
+  status: implemented
   box: ginga-ncl
+  note: O exibidor NCLua.
 - id: ginga-ncl-interaction-manager
   nature: componente
   sections: A.3.18, A.3.20.1
-  status: out
+  status: partial
   box: ginga-ncl
+  note: Teclas e foco; o reconhecedor multimodal não sobe com o testbed.
 - id: ginga-ncl-security
   nature: componente
   sections: A.4.7, A.4.7.1, A.4.7.2
-  status: out
+  status: absent
   box: ginga-ncl
 - id: ginga-ncl-remote-device-manager
   nature: componente
   sections: A.3.20.1, A.3.20.2, A.3.20.3
-  status: out
+  status: implemented
   box: ginga-ncl
+  note: No aop-cc, e não no container do motor.
 - id: ginga-ncl-multidevice-parsing
   nature: componente
   sections: A.3.20.4
-  status: out
+  status: implemented
   box: ginga-ncl
 - id: ginga-ncl-multiuser-parsing
   nature: componente
   sections: A.3.17.1, A.3.17.2, A.3.20.5
-  status: out
+  status: partial
   box: ginga-ncl
+  note: Só a sintaxe de userBase e userProfile; os elos não se repetem por usuário.
 - id: ginga-ncl-context-manager
   nature: componente
   sections: A.3.20.1, A.3.20.5
-  status: out
+  status: partial
   box: ginga-ncl
+  note: Conhece um só usuário, anônimo; sem os perfis da plataforma e sem cópias de elo por usuário.
 - id: nclua-core
   nature: componente
   sections: D.3, D.3.1, D.3.2, D.3.3
-  status: out
+  status: partial
   box: ginga-ncl
   group: nclua
+  note: A biblioteca io também fica de fora, além das exclusões da norma.
 - id: lua-version
   nature: fonte de dados
   sections: D.3.4
-  status: out
+  status: implemented
   box: ginga-ncl
   group: nclua
+  note: Lua 5.1.
 - id: lua-runtime
   nature: componente
   sections: D.1, D.2, D.15, D.16, D.17, D.18, D.19
-  status: out
+  status: partial
   box: ginga-ncl
   group: nclua
+  note: Lua 5.1, sem as bibliotecas io e debug.
 - id: nclua-canvas
   nature: API
   sections: D.4, D.4.1, D.4.2, D.4.3, D.4.4, D.4.5, D.4.6
-  status: out
+  status: implemented
   box: ginga-ncl
   group: nclua
 - id: nclua-event
   nature: API
   sections: D.5, D.5.1, D.5.2
-  status: out
+  status: implemented
   box: ginga-ncl
   group: nclua
 - id: nclua-event-key
   nature: API
   sections: D.5.3
-  status: out
+  status: implemented
   box: ginga-ncl
   group: nclua
 - id: nclua-event-pointer
   nature: API
   sections: D.5.4
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-event-ncl
   nature: API
   sections: D.5.5
-  status: out
+  status: implemented
   box: ginga-ncl
   group: nclua
 - id: nclua-event-edit
   nature: API
   sections: D.5.6
-  status: out
+  status: implemented
   box: ginga-ncl
   group: nclua
+  note: O comando postado vai ao motor; quais ele aplica está em ncl-editingCommands.
 - id: nclua-event-tcp
   nature: API
   sections: D.5.7
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-event-udp
   nature: API
   sections: D.5.8
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-event-http
   nature: API
   sections: D.5.9
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-event-dtvwebservices
   nature: API
   sections: D.5.10
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-event-sms
   nature: API
   sections: D.5.11
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-event-zip
   nature: API
   sections: D.5.12
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-event-streambuf
   nature: API
   sections: D.5.13
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-event-mediakeysession
   nature: API
   sections: D.5.14
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-event-user
   nature: API
   sections: D.5.15
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-event-signature
   nature: API
   sections: D.5.16
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-event-digest
   nature: API
   sections: D.5.17
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-event-cipher
   nature: API
   sections: D.5.18
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-settings
   nature: API
   sections: D.6
-  status: out
+  status: implemented
   box: ginga-ncl
   group: nclua
+  note: Só de leitura, com erro na escrita.
 - id: nclua-persistent
   nature: API
   sections: D.7
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-directory
   nature: API
   sections: D.8
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-pbds
   nature: API
   sections: D.9
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-charset
   nature: API
   sections: D.10
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-zip
   nature: API
   sections: D.11, D.11.1, D.11.2, D.11.3
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-bit32
   nature: API
   sections: D.12
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-buffer
   nature: API
   sections: D.13, D.13.1, D.13.2, D.13.3, D.13.4
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: nclua-network
   nature: API
   sections: D.14
-  status: out
+  status: absent
   box: ginga-ncl
   group: nclua
 - id: ginga-html5-entrypoint
@@ -1302,7 +1332,7 @@
   sections: B.5, B.5.1, B.5.2, B.5.3, B.5.4
   status: partial
   box: ginga-html5
-  note: Teclas entregues como KeyboardEvent sintético, pela ponte que a comporta põe em todo documento HTML da aplicação; sem o mapa da Tabela B.5 nem a separação de teclas reservadas.
+  note: Teclas entregues como KeyboardEvent sintético, pela ponte que a comporta põe em todo documento HTML da aplicação; Back e Menu com os valores da Tabela B.1, e as funções sem tecla no teclado, como as coloridas, não chegam.
 - id: ginga-html5-network
   nature: agrupamento
   sections: B.6

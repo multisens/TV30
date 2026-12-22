@@ -17,7 +17,7 @@ especifica. Tudo o que fica em volta dela — a emissora, o aparelho de TV, o co
 | O controle remoto | O teclado: setas, Enter e Esc |
 | A emissora, transmitindo pelo ar | O container `bcast-sim`, com quatro serviços de exemplo no canal 10: um de banda larga (1001), um de radiodifusão (1002), um com aplicação NCL (1004) e um com aplicação guardada no receptor (1003) |
 | O programa ao vivo | Um vídeo pré-gravado, repetido em loop e servido como transmissão ao vivo, em HLS e em DASH, com a mesma linha de tempo |
-| A sinalização dos serviços, na camada de transporte | Servida pela emissora por HTTP e buscada pelo receptor, como na norma: a SLT e a BAMT de cada canal e, por serviço, USBD, S-TSID, MPD e BALD. Só a MPD tem a forma da norma; as demais vão em JSON, campo a campo com os nomes da norma |
+| A sinalização dos serviços, na camada de transporte | Servida pela emissora por HTTP e buscada pelo receptor, como na norma: a SLT e a BAMT de cada canal e, por serviço, USBD, S-TSID, MPD, BALD e PRRD, conforme a declaração dele. Só a MPD tem a forma da norma; as demais vão em JSON, campo a campo com os nomes da norma |
 | Os arquivos das aplicações, entregues pelo ar | Um carrossel simulado: cada arquivo só fica disponível depois de passar no ciclo declarado, e vence no prazo da S-TSID. A comporta do receptor conta as passagens pelo relógio |
 | A memória não volátil do receptor | O Redis, onde ficam os perfis, as credenciais e a sessão |
 | A rede da casa | A sua rede local. A TV se anuncia de verdade, por SSDP, a partir do seu computador |

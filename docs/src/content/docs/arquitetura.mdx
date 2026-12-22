@@ -13,7 +13,8 @@ O diagrama mostra o que o código faz hoje. Quem usa a TV chega ao receptor por 
 a casca, para o que aparece na tela, e a borda, para as APIs da norma. Por baixo, todos se apoiam na
 mensageria e no armazenamento. A borda, a mensageria e o armazenamento formam a infraestrutura do
 testbed. Escolha um canal para ver só ele, ou clique num bloco para ver com quem
-ele fala.
+ele fala. O motor Ginga-NCL e o seu Player não aparecem: falam com o resto só pela mensageria, pelo
+armazenamento e pela comporta do `aop-cc`.
 
 <ComponentMap id="architecture" map={architectureMap} />
 
@@ -22,9 +23,9 @@ Por que o testbed usa mensageria, borda e Redis, se a norma não os pede, está 
 
 ## Containers e portas
 
-Sobem sete containers contínuos e quatro tarefas únicas. O `.env` da raiz precisa de
-`COMPOSE_PROFILES=mqtt,linux` (o `.env.example` já traz): sem ele, o broker, o `tv3ws`, a casca, o
-`aop-cc` e o `bcast-sim` não sobem.
+Sobem nove containers. O `.env` da raiz precisa de
+`COMPOSE_PROFILES=mqtt,linux` (o `.env.example` já traz): sem ele, só o
+`redis` e a `edgegateway` sobem.
 
 | Container | Porta no host | O que faz |
 |---|---|---|
@@ -59,6 +60,8 @@ Se um processo de dentro da borda ou do Redis cai, o container inteiro cai, e o 
 | `aop-shell` | `mqtt-broker` e `redis` iniciados |
 | `bcast-sim` | nada |
 | `aop-cc` | `redis` saudável; `mqtt-broker` e `bcast-sim` iniciados |
+| `ncl-engine` | `redis` saudável; `mqtt-broker` iniciado |
+| `ncl-player` | nada |
 
 O `redis` fica saudável depois de carregar as funções de escrita e aplicar a carga inicial
 ([Modelo de dados Redis](../modelo-redis/)). A `edgegateway` fica saudável depois de ter o certificado
@@ -74,16 +77,21 @@ da raiz inclui o `infra/docker-compose.yml`.
 | `infra/` | [multisens/Infra](https://github.com/multisens/Infra) | a borda, o broker com o plugin, o Redis e os Dockerfiles |
 | `aop-cc/` | [multisens/aop-cc](https://github.com/multisens/aop-cc) | o núcleo comum da plataforma, em Go |
 | `bcast-sim/` | [multisens/bcast-sim](https://github.com/multisens/bcast-sim) | a [emissora simulada](../emissora-simulada/), em TypeScript |
+| `ginga-ncl/` | [motadv/Ginga-NCL4](https://github.com/motadv/Ginga-NCL4) | o motor Ginga-NCL, em Go, e o seu Player, em JavaScript |
 
 Como clonar e atualizar os submódulos está em [Instalação](../instalacao/#submódulos).
 
 ## CI/CD
 
-Cada submódulo tem um workflow, disparado a cada push na `main`, que:
+Cada submódulo, salvo o `ginga-ncl`, tem um workflow, disparado a cada push na `main`, que:
 
 1. constrói e publica a imagem no Docker Hub, com as tags `<hash do commit>` e `latest` (o infra
    publica três: `tv30-mqtt-broker`, `tv30-edgegateway` e `tv30-redis`);
 2. só se o passo anterior der certo, atualiza o ponteiro do submódulo neste repositório.
+
+As imagens do motor Ginga-NCL e do seu Player, `tv30-ncl-engine` e `tv30-ncl-player`, saem de um
+workflow deste repositório, a cada mudança do ponteiro do `ginga-ncl` na `main`, com as tags
+`<hash do commit do ginga-ncl>` e `latest`.
 
 As imagens saem só para `amd64`. Num Mac com Apple Silicon, ou num clone com commits ainda não
 publicados, construa as imagens localmente (`docker compose up -d --build`).
@@ -94,9 +102,10 @@ publicados, construa as imagens localmente (`docker compose up -d --build`).
 |---|---|
 | Docker e Compose v2 | tudo roda em containers |
 | Node.js 23 | casca, `tv3ws` e `bcast-sim`; TypeScript no `tv3ws` e no `bcast-sim` |
-| Go 1.25 | o `aop-cc` |
+| Go 1.25 | o `aop-cc` e o motor Ginga-NCL |
+| nginx | serve o Player do motor Ginga-NCL |
 | KrakenD e plugin Go | a borda |
 | Mosquitto e plugin C | o broker, com validação de esquema |
-| Redis | o armazenamento; ioredis na casca e no `tv3ws`, go-redis no `aop-cc`, um cliente próprio em Go na borda |
+| Redis | o armazenamento; ioredis na casca e no `tv3ws`, go-redis no `aop-cc` e no motor Ginga-NCL, um cliente próprio em Go na borda |
 | FFmpeg | só para preparar os segmentos de vídeo, com a ferramenta do `bcast-sim`, fora da stack |
 | Astro Starlight | esta documentação, publicada no GitHub Pages |

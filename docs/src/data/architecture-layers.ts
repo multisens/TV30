@@ -101,7 +101,7 @@ const blocks: Block[] = [
         height: 66,
         detailTitle: 'Emissora simulada (bcast-sim)',
         detail: 'Fora do receptor, na porta 8082. Serve por HTTP a sinalização (SLT e BAMT por canal; '
-            + 'USBD, S-TSID, MPD e BALD por serviço), os arquivos dos serviços e os fluxos ao vivo em '
+            + 'USBD, S-TSID, MPD, BALD e PRRD por serviço), os arquivos dos serviços e os fluxos ao vivo em '
             + 'HLS e DASH, como função das declarações de <code>bcast-sim/example/</code> e do relógio. '
             + 'Não publica na mensageria.',
     },

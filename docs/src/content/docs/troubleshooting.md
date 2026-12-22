@@ -119,7 +119,7 @@ aparelho ainda chega ao receptor pelo IP: `http://<IP>:44642/manifest`.
 ### Erro `TV30SCHEMA`
 
 ```
-TV30SCHEMA tv30_profile_write: user:0b6e3c1a-... campo parentalControl: deve ser "true" ou "false" (veio "False")
+TV30SCHEMA tv30_profile_write: user:0b6e3c1a-... field parentalControl: must be "true" or "false" (got "False")
 ```
 
 Uma função do Redis recusou uma escrita fora do esquema, e nada foi gravado. A mensagem diz a
@@ -131,7 +131,7 @@ função, a chave, o campo e o motivo. O serviço responde 404 `{"error":200}`, 
   ([As funções](../modelo-redis/#as-funções)).
 - **`ERR Function not found`:** o Redis está sem a biblioteca. `docker compose build redis` e
   `docker compose up -d redis`.
-- **Na criação de perfil, `deve ser UUID` ou `SVG em linha nao serve`:** a imagem da casca está
+- **Na criação de perfil, `must be a UUID` ou `inline SVG is not accepted`:** a imagem da casca está
   desatualizada. `docker compose build aop-shell redis`.
 
 ### Auditoria com achados
@@ -146,7 +146,7 @@ Cada achado é `[chave, família, motivo]`, e o esperado é a lista vazia.
 |---|---|---|
 | booleano como `"False"`, ou hash só com `lastAccess` | Escrita direta, pelo `redis-cli` ou pelo Redis Commander, por fora das funções | Grave pela função ([Gravar à mão](../modelo-redis/#gravar-à-mão)) ou apague a chave |
 | `{id} of the key: must be a UUID ...`, `field avatar: inline SVG is not accepted` ou `field avatar: ... names no image of the avatar set` | Um volume gravado por uma versão antiga; no último caso, um perfil criado antes do conjunto de avatares, que as telas mostram com o ícone genérico | `docker compose down -v`, que apaga os perfis criados e os retidos do broker |
-| `chave sem familia no esquema` | Uma chave com prefixo do esquema que não é de nenhuma família | Se ninguém a usa, apague |
+| `key without family in the schema` | Uma chave com prefixo do esquema que não é de nenhuma família | Se ninguém a usa, apague |
 
 ### `O limite de 5 perfis foi atingido`
 

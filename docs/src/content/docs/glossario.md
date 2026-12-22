@@ -15,6 +15,7 @@ sem seção é do testbed.
 | **tv3ws** | O componente dos TV 3.0 WebServices (Anexo C) ([tv3ws](../tv3ws/)) |
 | **bcast-sim** | A emissora simulada, fora do receptor ([Emissora simulada](../emissora-simulada/)) |
 | **aop-cc** | O núcleo comum da plataforma: aquisição da sinalização, comporta, Application Context Cache e gerente de ciclo de vida ([Arquitetura](../arquitetura/)) |
+| **Motor Ginga-NCL** e **Player** | Os containers `ncl-engine`, que executa a aplicação NCL, e `ncl-player`, a página que a apresenta na camada de gráficos (Anexo A) ([Arquitetura](../arquitetura/)) |
 | **Comporta** | A comporta de entrega de objeto do `aop-cc` (7.3, 10.1): serve o carrossel do serviço sintonizado e as aplicações de emissora, cada uma na origem dela ([aop-shell](../aop-shell/#aplicações-de-emissora)) |
 | **Carrossel** | A transmissão cíclica dos arquivos de um serviço pela radiodifusão, simulada pelo relógio ([Emissora simulada](../emissora-simulada/)) |
 | **Borda** | O container por onde entram as chamadas às APIs, que confere a credencial e a versão ([Borda e credenciais](../borda-credenciais/)) |

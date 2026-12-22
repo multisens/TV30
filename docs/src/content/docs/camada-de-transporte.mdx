@@ -106,7 +106,7 @@ caminho com um número de segmento no lugar de `$TOI$` vai ao `bcast-sim`, e é 
 
 ## A comporta
 
-A comporta é o servidor HTTP do `aop-cc`, na porta 8081. Ela responde por quatro famílias de
+A comporta é o servidor HTTP do `aop-cc`, na porta 8081. Ela responde por estas famílias de
 endereço:
 
 | Família | Endereço | Serve |
@@ -114,6 +114,8 @@ endereço:
 | serviço | `/svc/<serviceId>/<caminho>` | a SLS pelo canal de sinalização, os arquivos da S-TSID e os segmentos de vídeo do serviço sintonizado |
 | aplicação | `ctx-<h>.<APPS_DOMAIN>:8081` | os arquivos e as partes de pacote do contexto de aplicação `<h>`, no carrossel do serviço sintonizado |
 | banda larga | `bb-<h>.<APPS_DOMAIN>:8081` | o servidor do `bbandEntryPointUrl` do mesmo contexto, repassado pedido a pedido |
+| MPD | `/dash/<serviceId>/mpd` | a MPD do serviço sintonizado |
+| Player NCL | `/.tv30/ncl-player/`, nas duas famílias de aplicação | o Player do motor Ginga-NCL, que apresenta a aplicação NCL |
 | ponte | `/.tv30/bridge.js`, nas duas famílias de aplicação | a ponte de teclas, que a comporta insere em todo documento HTML que serve |
 
 `<h>` são os 16 primeiros dígitos hexadecimais do SHA-256 do `appContextId`. Cada aplicação tem
@@ -198,8 +200,6 @@ Escolha os códigos da entrada em sequência e veja o que fica na tela:
   PRRD.
 - **Forma dos fragmentos.** Só a MPD tem a forma XML da norma; os demais trafegam em JSON, campo a
   campo com os nomes da norma.
-- **Pedidos da aplicação de banda larga.** A comporta repassa só `GET` e `HEAD`, sem os cabeçalhos do
-  pedido.
 - **Mesma origem para os dois caminhos.** A radiodifusão e a banda larga terminam no mesmo
   `bcast-sim`; a falta de um objeto no carrossel é a recusa da comporta, não a falta do servidor.
 - **Eventos de fluxo.** O `bcast-sim` não gera `video/event`.

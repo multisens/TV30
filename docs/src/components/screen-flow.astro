@@ -104,25 +104,26 @@ function page(slug: string): string {
             <p class="dg-detail-title">3. Catálogo de aplicações</p>
             <p>
                 O Application Catalog mostra um cartão por serviço anunciado pela emissora, com o nome e o
-                ícone da sua Bootstrap Application. O cartão do perfil volta à escolha de perfil. Os itens
-                do menu lateral, como guia de programação e privacidade, ainda não têm função.
+                ícone da sua Bootstrap Application. O cartão do perfil volta à escolha de perfil. O menu
+                leva também aos guias de programação e de conteúdos, que ficam vazios porque o testbed não
+                recebe a programação, e ao histórico de autorizações.
             </p>
         </div>
         <div data-detail="bootstrap" hidden>
             <p class="dg-detail-title">4. Bootstrap Application</p>
             <p>
                 A aplicação de entrada do serviço, montada pela plataforma a partir do manifesto que a
-                emissora anuncia. Mostra o nome, o ícone e a descrição do serviço, o programa no ar e o vídeo
-                numa janela. Daqui se volta ao catálogo ou à escolha de perfil, ou se escolhe o vídeo para ir
+                emissora anuncia. Mostra o nome, o ícone e a descrição do serviço e o vídeo numa janela; a
+                área do programa no ar fica sem dados. Daqui se volta ao catálogo ou à escolha de perfil, ou se escolhe o vídeo para ir
                 à tela cheia.
             </p>
         </div>
         <div data-detail="fullscreen" hidden>
             <p class="dg-detail-title">5. Tela cheia</p>
             <p>
-                O vídeo ocupa a tela e só então a aplicação da emissora é carregada na camada de gráficos: a
-                que a sinalização marca para começar sozinha. Esc volta à Bootstrap Application e encerra a
-                aplicação da emissora.
+                O vídeo ocupa a tela. A aplicação da emissora que a sinalização marca para começar sozinha é
+                carregada na camada de gráficos, sem esperar que o espectador escolha a tela cheia. Esc
+                encerra a aplicação, se ela não tratar a tecla, e volta à Bootstrap Application.
             </p>
             <p>
                 Na norma, daqui também se abre o Access Panel, com as demais aplicações da emissora. O

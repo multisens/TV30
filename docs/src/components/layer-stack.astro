@@ -82,9 +82,9 @@ function page(slug: string): string {
             <p class="dg-detail-title">Casca da plataforma</p>
             <p>
                 A casca é a página da TV. Ela empilha as camadas, decide o que cada uma mostra e recebe
-                todas as teclas. Cada tecla vai para um lugar só, nesta ordem: o pedido de autorização, se
-                houver um aberto; a própria plataforma, no caso de Esc e Menu; a tela da plataforma, se houver
-                uma; e, por último, a aplicação da emissora.
+                todas as teclas. Cada tecla vai para um lugar só: o pedido de autorização, se houver um
+                aberto; a própria plataforma, no caso de Home, PageUp e PageDown; e, nos demais casos, o que
+                estiver na tela, a aplicação da emissora ou a tela da plataforma. Esc chega como Back.
             </p>
             <a href={page('arquitetura')}>Arquitetura</a>
         </div>
@@ -109,9 +109,9 @@ function page(slug: string): string {
         <div data-detail="graphics" hidden>
             <p class="dg-detail-title">Gráficos</p>
             <p>
-                Onde roda a aplicação da emissora, uma página HTML5 (Ginga-HTML5) servida sob endereço
-                próprio. Ela é carregada quando o serviço entra em tela cheia e recebe as teclas que a
-                plataforma não usa. Aplicações NCL ainda não rodam no testbed.
+                Onde roda a aplicação da emissora, servida sob endereço próprio: uma página HTML5
+                (Ginga-HTML5) ou um documento NCL (Ginga-NCL), que o motor Ginga-NCL executa. Ela é
+                carregada quando a sinalização do serviço manda e recebe as teclas que a plataforma não usa.
             </p>
         </div>
         <div data-detail="video" hidden>

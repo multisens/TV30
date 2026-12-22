@@ -83,8 +83,9 @@ function page(slug: string): string {
             <p>
                 Faz o papel da emissora, fora do receptor. Serve a sinalização da camada de transporte, os
                 arquivos das aplicações e o vídeo ao vivo, e o receptor vai buscá-los, como manda a norma.
-                Cada serviço é uma pasta de declarações e arquivos; o testbed traz três serviços de
-                exemplo, um de banda larga, um de radiodifusão e um com aplicação guardada no receptor.
+                Cada serviço é uma pasta de declarações e arquivos; o testbed traz quatro serviços de
+                exemplo: um de banda larga, um de radiodifusão, um com aplicação guardada no receptor e um
+                com aplicação NCL.
             </p>
             <a href={page('emissora-simulada')}>Emissora simulada</a>
         </div>
@@ -94,8 +95,8 @@ function page(slug: string): string {
                 A TV 3.0 Application-oriented Platform (ABNT NBR 25608, Seção 6) é a plataforma de software
                 do receptor que atende às aplicações: telas, perfis, catálogo, ciclo de vida das aplicações e
                 WebServices. No testbed, ela está dividida em módulos: o núcleo comum (<code>aop-cc</code>),
-                a casca (<code>aop-shell</code>), os WebServices (<code>tv3ws</code>) e a infraestrutura que
-                os liga.
+                a casca (<code>aop-shell</code>), os WebServices (<code>tv3ws</code>), o motor Ginga-NCL e a
+                infraestrutura que os liga.
             </p>
             <a href={page('escopo')}>Escopo, limites e decisões</a>
         </div>
