@@ -177,7 +177,8 @@ A emissora as controla pelos comandos de edição do fluxo DASH (A.3.22.2), decl
 | `saveBase`, `saveApplication`, `saveDocument` | persiste a aplicação que tem todos os arquivos guardados; a que está no ar é encerrada antes, menos no `saveBase` |
 | `addApplication` | põe na base uma aplicação da BALD, sem a iniciar; com `minResourceURIList` ou `NVStorageURIList`, os arquivos dela passam a ser guardados |
 | `addDocument` | com o ponto de entrada de uma aplicação da BALD, põe a aplicação na base, sem a iniciar. Outro documento NCL entra entre os arquivos da aplicação no ar, ou da próxima a ir ao ar, e aparece quando um `addNode` o põe numa `<media>`, com o caminho relativo no `src` |
-| `removeApplication`, `removeDocument` | encerra a aplicação e a tira da base e do cache, até a próxima BALD |
+| `removeApplication` | encerra a aplicação e a tira da base e do cache, até a próxima BALD |
+| `removeDocument` | com o documento de entrada de uma aplicação, o mesmo que o `removeApplication`. Um documento acrescentado sai da base, e a aplicação continua no ar; se ele já está numa `<media>`, continua ali até um `removeNode` |
 | `startDocument`, `stopDocument` | inicia ou encerra a aplicação. Com um `startTime` futuro, o `startDocument` espera o instante; com um já passado, o documento abre no ponto em que estaria agora, como se ninguém tivesse apertado tecla |
 | `pauseDocument`, `resumeDocument`, `setPropertyValue`, `addNode`, `removeNode`, `addInterface`, `removeInterface`, `addLink`, `removeLink` | altera o documento NCL no ar |
 
