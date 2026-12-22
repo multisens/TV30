@@ -270,10 +270,11 @@ export const redisKeys: NameTree = {
             type: 'HASH',
             writer: '<code>aop-cc</code> (gerente das bases privadas)',
             reader: '<code>aop-cc</code>, na comporta',
-            functions: ['tv30_private_base_document_write', 'tv30_private_base_documents_remove', 'tv30_cache_put',
-                'tv30_cache_remove'],
-            holds: 'Por <code>appId</code>, o documento NCL com o resultado dos comandos de edição do serviço '
-                + '(A.3.22.2) e o <code>Last-Modified</code> do original.',
+            functions: ['tv30_private_base_document_write', 'tv30_private_base_document_remove',
+                'tv30_private_base_documents_remove', 'tv30_cache_put', 'tv30_cache_remove'],
+            holds: 'Os documentos NCL que os comandos de edição do serviço mudaram ou salvaram (A.3.22.2): o de '
+                + 'entrada de cada aplicação, por <code>appId</code>, e os acrescentados como conteúdo, pelo '
+                + 'endereço, com o <code>Last-Modified</code> do original. Só o salvo continua quando a base fecha.',
         }),
         family({
             name: 'cache:meta:{appContextId}',

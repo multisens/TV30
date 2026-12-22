@@ -174,7 +174,8 @@ A emissora as controla pelos comandos de edição do fluxo DASH (A.3.22.2), decl
 | Comando | O que acontece |
 |---|---|
 | `openBase`, `activateBase`, `deactivateBase`, `closeBase`, `removeBase` | muda o `state` da base; só uma fica ativa por vez, e as aplicações de uma base que deixa de estar ativa são encerradas. Ativar a base padrão torna a abrir as aninhadas inativas, e as aplicações delas podem ser lançadas. O `closeBase` só fecha uma base já desativada |
-| `saveBase`, `saveApplication`, `saveDocument` | persiste a aplicação que tem todos os arquivos guardados; a que está no ar é encerrada antes, menos no `saveBase` |
+| `saveBase`, `saveApplication` | persiste a aplicação que tem todos os arquivos guardados; a que está no ar é encerrada antes, menos no `saveBase` |
+| `saveDocument` | guarda só o documento, com as edições já feitas, mesmo que faltem arquivos da aplicação; ele continua na base depois da troca de serviço. Com o documento de entrada da aplicação no ar, ela é encerrada antes |
 | `addApplication` | põe na base uma aplicação da BALD, sem a iniciar; com `minResourceURIList` ou `NVStorageURIList`, os arquivos dela passam a ser guardados |
 | `addDocument` | com o ponto de entrada de uma aplicação da BALD, põe a aplicação na base, sem a iniciar. Outro documento NCL entra entre os arquivos da aplicação no ar, ou da próxima a ir ao ar, e aparece quando um `addNode` o põe numa `<media>`, com o caminho relativo no `src` |
 | `removeApplication` | encerra a aplicação e a tira da base e do cache, até a próxima BALD |

@@ -279,7 +279,7 @@ Os pacotes do código:
 | `internal/proxy` | A comporta: a família de serviço, a de aplicação e os eventos de objeto |
 | `internal/carousel` | A S-TSID e o descritor juntos: passagens, vencimento, templates, USBD, pacote de entrada |
 | `internal/cache` | O cache de aplicações: admissão, remoção e rotas de leitura |
-| `internal/privatebase` | O gerente das bases privadas: a PBDS, os comandos de edição e o documento editado |
+| `internal/privatebase` | O gerente das bases privadas: a PBDS, os comandos de edição e os documentos editados e salvos |
 | `internal/lifecycle` | O gerente de ciclo de vida: BALD, lançamento, encerramento, origem associada |
 | `internal/sensoryeffect` | O gestor de efeitos sensoriais: o registro de renderizadores, os caminhos remoto e local e o controle |
 | `internal/nclrdm` | O Remote Device Manager do Ginga-NCL: os dispositivos disponíveis de cada classe, as listas ao motor e a ponte entre as cópias de nó e os dispositivos |
