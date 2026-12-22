@@ -278,6 +278,7 @@ Defeitos a corrigir, com o contorno até lá.
 | O OpenAPI da superfície externa, na documentação Swagger, diz 44643 em qualquer configuração, e o "Try it out" não chega à borda com outra porta ([Infra#3](https://github.com/multisens/Infra/issues/3)) | Mantenha o padrão, `EDGE_EXT_PUBLISH=44643:44643` |
 | O anunciante caído não é percebido: a descoberta para, e a stack continua de pé sem aviso ([TV30#3](https://github.com/multisens/TV30/issues/3)) | `./tv30 status`, e `./tv30 up` o sobe de novo |
 | No documento NCL iniciado com um `startTime` já passado, o que depende do fim de um áudio ou vídeo sem duração declarada começa atrasado, e o script NCLua começa do início ([Ginga-NCL4#8](https://github.com/motadv/Ginga-NCL4/issues/8)) | Declare `explicitDur` no descritor do áudio ou do vídeo; para o script, não há contorno |
+| A `<media>` com o endereço `http:` ou `https:` completo de um documento NCL fica sem nada na tela, e nenhum erro aparece ([Ginga-NCL4#9](https://github.com/motadv/Ginga-NCL4/issues/9)) | Leve o documento com a aplicação e use o endereço relativo no `src` |
 | O certificado do receptor vale só para `localhost` e `127.0.0.1` ([Infra#4](https://github.com/multisens/Infra/issues/4)) | `curl -k`, ou um certificado próprio ([A 44643 recusa o certificado](#a-44643-recusa-o-certificado-ou-o-dispositivo-remoto-não-abre-o-wss)) |
 
 ## Inspecionar o estado
