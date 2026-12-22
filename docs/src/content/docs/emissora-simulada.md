@@ -37,40 +37,125 @@ estão em [Mensageria (MQTT)](../mensageria/#os-tópicos).
 
 ## Declarar um serviço
 
+Cada tabela da LLS e cada fragmento da SLS é um arquivo JSON, com a estrutura e os nomes da norma e só
+com os campos que são fonte. O que não existe na norma, como o período do carrossel, fica no
+`simulacao.json`.
+
 ```
-canais/<bsid>.json                  canal RF: largura de banda, agrupamento da BAMT e serviços
+canais/<bsid>/
+    slt.json                        a SLT: a entrada de cada serviço do canal
+    bamt.json                       o agrupamento da BAMT (opcional)
+    simulacao.json                  largura de banda e período da LLS (opcional)
 servicos/<serviceId>/
-    servico.json                    entrada da SLT, BAM e entrega
-    aplicacao.json                  as aplicações da BALD (opcional)
-    carrossel.json                  o carrossel de radiodifusão (opcional)
-    privacidade.json                a PRRD (opcional)
+    bam.json                        o BAM; obrigatório no serviço de categoria 30, e só nele
+    bald.json                       a BALD (opcional)
+    stsid.json                      a S-TSID, o carrossel de radiodifusão; obrigatória com Broadcast
+    usbd.json                       a USBD (opcional)
+    prrd.json                       a PRRD (opcional)
+    sg.json                         o Service Guide (opcional)
+    simulacao.json                  recepção, ciclos do carrossel e repetição da grade (opcional)
     fluxos/<streamId>.json          declaração de cada fluxo
     segmentos/<streamId>/           segmento de inicialização e segmentos de mídia
     arquivos/                       arquivos das aplicações e ícones
 ```
 
-- Toda declaração tem esquema. A que não o satisfaz, ou que quebra uma regra entre arquivos, não é
-  servida, e o motivo vai para o log (`docker logs bcast-sim`).
-- Um serviço pertence a um só canal e tem pelo menos um fluxo; uma MPD junta os fluxos do serviço.
-- As declarações podem citar as bases `${LIVE_BASE_URL}`, `${SERVICES_BASE_URL}` e
+- Todo arquivo tem esquema. O que não o satisfaz, ou que quebra uma regra entre arquivos, não é
+  servido, e o motivo vai para o log (`docker logs bcast-sim`). Um erro no `slt.json` tira do ar o
+  canal inteiro; um erro na pasta de um serviço, só o serviço.
+- Um serviço está na SLT de um só canal e tem pelo menos um fluxo; uma MPD junta os fluxos do serviço.
+- Os arquivos podem citar as bases `${LIVE_BASE_URL}`, `${SERVICES_BASE_URL}` e
   `${SIGNALING_BASE_URL}`, que o compose define.
-- Um arquivo do carrossel com `contentType` `multipart/related` é um pacote de entrada: a pasta de
+- Um arquivo do carrossel com `Content-Type` `multipart/related` é um pacote de entrada: a pasta de
   mesmo nome em `arquivos/` vira o pacote, uma parte por arquivo, com `Content-Location` relativo à
   pasta e `Content-Transfer-Encoding: binary`. A pasta só pode ter arquivos de tipo de mídia
   conhecido.
-- Na S-TSID, o `appContextIdList` de um fluxo leva também o `appContextId` de cada pacote de entrada
-  cujo `lctTSIRef` lista esse fluxo.
 - Quando o carrossel tem um fluxo com `fileTemplate` em `live/`, a MPD leva o `MPD.BaseURL`
   relativo `/live/`, resolvido contra a comporta; sem ele, o `LIVE_BASE_URL` absoluto.
 
-Um serviço novo é uma pasta nova em `servicos/` e o `serviceId` na lista `services` de um canal. O
-passo a passo, numa pasta de emissão própria, está em
+Um serviço novo é uma pasta nova em `servicos/` e uma entrada no `slt.json` de um canal. O passo a
+passo, numa pasta de emissão própria, está em
 [Pôr uma app de emissora no ar](../por-app-de-emissora-no-ar/).
+
+### Os campos que o bcast-sim preenche
+
+Um campo derivado escrito num arquivo faz o arquivo ser recusado, mesmo com o valor certo.
+
+| Campo | De onde vem |
+|---|---|
+| `sltSvcSeqNum`, `LLS_table_version` e a versão de cada fragmento | da mudança de conteúdo |
+| `SvcInetUrl` de `urlType` 1, na SLT | da `SIGNALING_BASE_URL`, na configuração `Broadband` |
+| `BAM`, na BAMT; `globalServiceId`, no BAM | do `bam.json` de cada serviço; da SLT |
+| `serviceId`, na USBD; o `BasePattern` igual ao `MPD.BaseURL` | da SLT; da `LIVE_BASE_URL`, na configuração `Broadband` |
+| `Content-Length` e `Transfer-Length`, na S-TSID | do próprio arquivo |
+| o contexto de cada aplicação no `appContextIdList` da S-TSID | do `lctTSIRef` da BALD |
+
+No `appContextIdList` se escreve só o contexto que nenhum `lctTSIRef` dá ao fluxo, como o do 1001.
+
+### A simulação
+
+O `simulacao.json` se liga às tabelas pelas chaves delas, e a chave que não existe na tabela é
+recusada. Tudo o que não é chave pode ser omitido.
+
+| Onde | Campo | O que é | Padrão |
+|---|---|---|---|
+| canal, por `bsid` | `bandwidth` | a largura de banda, em MHz | 6 |
+| | `llsCyclePeriod` | o período da LLS, em ms | 5000 |
+| serviço, por `serviceId` | `mainAvOverTheAir` | se o vídeo principal vem pelo ar | `true` |
+| | `receptionQuality` | a qualidade de recepção, de 0 a 100 | 100 |
+| | `signalingCyclePeriod` | o período da SLS no carrossel, em ms | 3000 |
+| | `cycleEpoch` | o instante de onde se contam as passagens | `2026-01-01T00:00:00Z` |
+| | `serviceGuide` | a repetição da grade ([O Service Guide](#o-service-guide)) | todo dia |
+| `flows[]`, por `tsi` | `cyclePeriod` | a duração de um loop do fluxo, em ms | 10000; 1000 com `fileTemplate` |
+| `flows[].files[]`, por `contentLocation` | `order` | a posição do arquivo no loop | a do `stsid.json` |
+| | `lastModified` | a data de modificação do arquivo | `cycleEpoch` |
+
+### O Service Guide
+
+O `sg.json` traz os programas do serviço (`Content`) e quando cada um passa (`Schedule`), com os nomes da
+ATSC A/332, 5.2.2, e a extensão da ABNT NBR 25602, Anexo D. O 1002 é o exemplo:
+
+```json
+{
+    "Content": [
+        {
+            "key": "jornal",
+            "Name": [{ "text": "Jornal", "xml:lang": "pt-BR" }],
+            "Description": [{ "text": "As notícias do dia", "xml:lang": "pt-BR" }]
+        }
+    ],
+    "Schedule": [
+        {
+            "content": "jornal",
+            "PresentationWindow": [
+                { "startTime": "2026-12-22T19:00:00-03:00", "endTime": "2026-12-22T20:00:00-03:00" }
+            ]
+        }
+    ]
+}
+```
+
+- A `key` é local: liga o `Schedule` ao `Content` e entra no `id` dos dois fragmentos.
+- O fragmento `Service` é montado da SLT; `Service.Name` e `Service.Description` podem ser escritos no
+  `sg.json`. Os `id`, as referências, a `version`, o `validFrom` e o `validTo` são derivados.
+- As janelas têm data, hora e fuso, e não se sobrepõem no serviço.
+- `initialMediaURL` e `broadcasterApplicationDeepLinkURL`, em `PrivateExt.tv30ContentExtension`, não vão
+  no mesmo programa.
+
+A grade se repete todo dia, qualquer que seja a data escrita, e o guia mostra o dia corrente e o
+seguinte. No `serviceGuide` do `simulacao.json`:
+
+| Campo | O que é | Padrão |
+|---|---|---|
+| `repeat` | se a grade se repete; com `false`, valem só as datas escritas | `true` |
+| `periodDays` | de quantos em quantos dias; 7 para uma grade semanal | 1 |
+| `horizonDays` | quantos dias o guia mostra, a partir do corrente | 2 |
+
+O guia ainda não chega ao receptor: hoje só sai na [exportação](#exportar-o-que-o-receptor-recebe).
 
 ## Conferir uma pasta de emissão
 
 O `bcast-sim` confere uma pasta de emissão sem subir o testbed, com as mesmas regras que aplica ao
-carregá-la, as de cada declaração e as entre arquivos. Precisa do Node:
+carregá-la, as de cada arquivo e as entre arquivos. Precisa do Node:
 
 ```sh
 cd bcast-sim
@@ -81,19 +166,24 @@ npm run validate -- <pasta de emissão>
 Cada recusa sai com o arquivo e o motivo, seguida dos canais, serviços e fluxos aceitos. Com alguma
 recusa, o comando termina com código 1.
 
-O esquema de cada declaração também está em JSON Schema, em `bcast-sim/schemas/`, com a descrição de
-cada campo. Num editor que o aceite, ele completa os nomes dos campos, marca o campo desconhecido e
-mostra a descrição. No VS Code, nas configurações do projeto que tem a pasta de emissão
+O esquema de cada arquivo também está em JSON Schema, em `bcast-sim/schemas/`, com a descrição de
+cada campo. Num editor que o aceite, ele completa os nomes dos campos, marca o campo desconhecido ou
+derivado e mostra a descrição. No VS Code, nas configurações do projeto que tem a pasta de emissão
 (`.vscode/settings.json`):
 
 ```json
 {
     "json.schemas": [
-        { "fileMatch": ["**/canais/*.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/canal.schema.json" },
-        { "fileMatch": ["**/servicos/*/servico.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/servico.schema.json" },
-        { "fileMatch": ["**/servicos/*/aplicacao.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/aplicacao.schema.json" },
-        { "fileMatch": ["**/servicos/*/carrossel.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/carrossel.schema.json" },
-        { "fileMatch": ["**/servicos/*/privacidade.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/privacidade.schema.json" },
+        { "fileMatch": ["**/canais/*/slt.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/slt.schema.json" },
+        { "fileMatch": ["**/canais/*/bamt.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/bamt.schema.json" },
+        { "fileMatch": ["**/canais/*/simulacao.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/simulacao-canal.schema.json" },
+        { "fileMatch": ["**/servicos/*/bam.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/bam.schema.json" },
+        { "fileMatch": ["**/servicos/*/bald.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/bald.schema.json" },
+        { "fileMatch": ["**/servicos/*/stsid.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/stsid.schema.json" },
+        { "fileMatch": ["**/servicos/*/usbd.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/usbd.schema.json" },
+        { "fileMatch": ["**/servicos/*/prrd.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/prrd.schema.json" },
+        { "fileMatch": ["**/servicos/*/sg.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/sg.schema.json" },
+        { "fileMatch": ["**/servicos/*/simulacao.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/simulacao-servico.schema.json" },
         { "fileMatch": ["**/servicos/*/fluxos/*.json"], "url": "https://raw.githubusercontent.com/multisens/bcast-sim/main/schemas/fluxo.schema.json" }
     ]
 }
@@ -103,6 +193,30 @@ A associação é pelo caminho do arquivo, e não por um campo `$schema` na decl
 recusa campo desconhecido. O esquema não traz as regras entre arquivos, que só o `npm run validate`
 confere. Todo arquivo `.json` em `fluxos/` é lido como declaração de fluxo; outros dados do serviço
 ficam fora dessa pasta.
+
+## Exportar o que o receptor recebe
+
+Um comando grava, numa pasta nova, as tabelas e os fragmentos completos, com os campos derivados, o
+descritor de emissão e o Service Guide, todos do instante em que ele roda:
+
+```sh
+npm run export-emission -- <pasta de emissão> <pasta nova>
+```
+
+As bases das URLs são as do compose, ou as das variáveis `LIVE_BASE_URL`, `SERVICES_BASE_URL` e
+`SIGNALING_BASE_URL`.
+
+## Converter uma pasta do formato anterior
+
+Uma pasta com `canais/<bsid>.json` e `servico.json` é do formato anterior e é recusada inteira. O comando
+grava uma pasta nova no formato atual e não toca na antiga:
+
+```sh
+npm run migrate -- <pasta antiga> <pasta nova>
+```
+
+O que não tem lugar no formato novo sai numa linha `check:`. Depois, confira a pasta nova com o
+`npm run validate` e aponte o `EMISSION_HOST_DIR` para ela.
 
 ## Os serviços de exemplo
 
@@ -177,7 +291,7 @@ Os eventos de fluxo (`video/event`, repassados à aplicação como `stream_event
 ## Desenvolver e testar
 
 - Os testes (`npm test` e `npx tsc --noEmit`, em `bcast-sim/`): [Como testar](../como-testar/).
-- Mudou um esquema de declaração: `npm run export-schemas` regrava `schemas/`; um teste falha se os
+- Mudou um esquema da pasta de emissão: `npm run export-schemas` regrava `schemas/`; um teste falha se os
   arquivos ficarem desatualizados.
 
 As variáveis de ambiente, conferidas na partida:
@@ -204,4 +318,5 @@ As partes do código:
 | Simulador ao vivo | `src/api/live`, `src/modules/streams` | no serviço |
 | Ferramenta de preparação | `src/prepare` | na linha de comando, uma vez por arquivo de origem |
 | Conferência da pasta e JSON Schema | `src/validate` | na linha de comando |
+| Exportação e conversão da pasta | `src/export`, `src/migrate` | na linha de comando |
 | Leitura de ISO BMFF e checagens do fluxo | `src/media` | no simulador e na ferramenta |

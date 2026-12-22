@@ -10,7 +10,7 @@ monta o serviço que a leva até a TV: o canal, a entrada do serviço, o vídeo,
 Como escrever a aplicação é assunto da ABNT NBR 25608, Anexo B; aqui só importa onde ficam os arquivos
 dela e qual é o ponto de entrada.
 
-O exemplo do guia é o serviço 1004, no canal 10 dos exemplos, com uma aplicação na pasta `minha-app/`.
+O exemplo do guia é o serviço 1005, novo, no canal 10 dos exemplos, com uma aplicação na pasta `minha-app/`.
 O que acontece do lado do receptor, da varredura ao lançamento, está em
 [Camada de transporte simulada](../camada-de-transporte/).
 
@@ -55,10 +55,10 @@ mudanças: se a TV não mudar, rode `docker restart bcast-sim`
 ([Solução de problemas](../troubleshooting/#emissora-simulada)).
 
 O `bcast-sim` serve só o que está na pasta indicada. Os serviços de exemplo continuam na TV porque
-vieram na cópia; para ficar só com os seus, apague as pastas deles em `servicos/` e tire-os de
-`services` em `canais/10.json`. Um canal novo é um arquivo novo em `canais/`, com o `bsid` no nome.
+vieram na cópia; para ficar só com os seus, apague as pastas deles em `servicos/` e as entradas deles
+em `canais/10/slt.json`. Um canal novo é uma pasta nova em `canais/`, com o `bsid` no nome.
 
-Toda declaração tem esquema. A que não o satisfaz, ou que quebra uma regra entre arquivos, é recusada
+Todo arquivo tem esquema. O que não o satisfaz, ou que quebra uma regra entre arquivos, é recusado
 e some do que o `bcast-sim` serve, e o motivo vai para o log:
 
 ```bash
@@ -75,29 +75,33 @@ Ao fim do guia, com o serviço pelo ar, a pasta fica assim:
 ```
 minha-emissao/
     canais/
-        10.json                     o canal RF e a lista dos serviços dele
+        10/
+            slt.json                a entrada de cada serviço do canal
+            bamt.json               o agrupamento no catálogo
+            simulacao.json          a largura de banda e o período da LLS
     servicos/
-        1001/  1002/  1003/         os exemplos, que vieram na cópia
-        1004/
-            servico.json            a entrada da SLT, a BAM e a entrega
+        1001/  1002/  1003/  1004/  os exemplos, que vieram na cópia
+        1005/
+            bam.json                a aplicação bootstrap: nome, cores e ícones
+            bald.json               as aplicações do serviço
+            stsid.json              o carrossel: o que passa pelo ar
+            simulacao.json          de quanto em quanto tempo passa, e a recepção
             fluxos/
                 meu-video.json      a declaração do fluxo de vídeo
                 meu-audio.json      a declaração do fluxo de áudio
             segmentos/
                 meu-video/          init.mp4, seg-000000.m4s, seg-000001.m4s…
                 meu-audio/          init.mp4, seg-000000.m4s, seg-000001.m4s…
-            carrossel.json          o carrossel: o que passa pelo ar e de quanto em quanto tempo
-            aplicacao.json          as aplicações do serviço, que viram a BALD
             arquivos/
                 icone.svg           os ícones do catálogo
                 banner.svg
                 app.pkg/            a pasta da aplicação: index.html e o que ele usa
 ```
 
-O nome de cada pasta e de cada arquivo tem de bater com o que está dentro dele: `servicos/1004/`
-tem `serviceId` 1004, `canais/10.json` tem `bsid` 10, e `fluxos/meu-video.json` e
+O nome de cada pasta e de cada arquivo tem de bater com o que está dentro dele: `servicos/1005/`
+tem o `serviceId` 1005 na SLT, `canais/10/` tem `bsid` 10, e `fluxos/meu-video.json` e
 `segmentos/meu-video/` são do fluxo de `streamId` `meu-video`. Por banda larga, não há
-`carrossel.json`, e a aplicação fica no servidor dela.
+`stsid.json`, e a aplicação fica no servidor dela.
 
 ## Escolher a entrega
 
@@ -118,55 +122,22 @@ serviço; escolha uma.
 
    ```bash
    cd ~/minha-emissao/servicos
-   cp -R 1002 1004
-   rm -r 1004/arquivos/app.pkg 1004/arquivos/aviso.txt 1004/arquivos/marca.txt
+   cp -R 1002 1005
+   rm -r 1005/arquivos/app.pkg 1005/arquivos/aviso.txt 1005/arquivos/marca.txt 1005/sg.json
    ```
 
-2. **Ponha o serviço no canal.** Em `canais/10.json`, acrescente 1004 a `services`:
-
-   ```json
-   "services": [1001, 1002, 1003, 1004]
-   ```
-
-   Um canal de 6 MHz (`bandwidth`) mostra no máximo quatro serviços no catálogo; para mais, use outro
-   canal, num `canais/<bsid>.json` novo, com estes campos:
-
-   | Campo | O que é | Valores |
-   |---|---|---|
-   | `bsid` | o canal RF; o mesmo do nome do arquivo | inteiro de 0 a 65535 |
-   | `bandwidth` | a largura de banda, em MHz; dá quantos serviços pelo ar do canal o catálogo mostra | 6 (quatro), 7 (cinco) ou 8 (seis) |
-   | `bamtGroupingType` | se os serviços do canal aparecem no catálogo como um cartão só | `noGrouping`: cada um no seu cartão; `mandatoryGrouping`: sempre num cartão só; `optionalGrouping`: num cartão só quando o catálogo não cabe expandido |
-   | `services` | os `serviceId` do canal; cada serviço fica num canal só | pelo menos um |
-   | `llsCyclePeriod` | de quanto em quanto tempo, em ms, o `aop-cc` busca a LLS | até 5000, o padrão |
-
-3. **Escreva a entrada do serviço**, em `servico.json`:
+2. **Ponha o serviço na SLT do canal.** Em `canais/10/slt.json`, acrescente uma entrada a `Service`:
 
    ```json
    {
-       "slt": {
-           "serviceId": 1004,
-           "globalServiceId": "urn:sbtvd:tv3.0:service:1004",
-           "serviceCategory": 30,
-           "shortServiceName": "MINHA",
-           "majorChannelNo": 10,
-           "minorChannelNo": 4,
-           "broadbandAccessRequired": false,
-           "sltSvcSeqNum": 0
-       },
-       "bam": {
-           "appVersion": 1,
-           "appName": "Minha emissora",
-           "appDescription": "Serviço com a minha app",
-           "backgroundColor": "#102030",
-           "foregroundColor": "#FFFFFF",
-           "appIcon": "arquivos/icone.svg",
-           "bannerIcon": "arquivos/banner.svg"
-       },
-       "delivery": {
-           "configuration": "Broadcast",
-           "mainAvOverTheAir": true,
-           "receptionQuality": 70
-       }
+       "serviceId": 1005,
+       "globalServiceId": "urn:sbtvd:tv3.0:service:1005",
+       "serviceCategory": 30,
+       "shortServiceName": "MINHA",
+       "majorChannelNo": 10,
+       "minorChannelNo": 5,
+       "broadbandAccessRequired": false,
+       "configuration": "Broadcast"
    }
    ```
 
@@ -175,30 +146,62 @@ serviço; escolha uma.
    | `serviceId` | o número do serviço no canal; o mesmo da pasta |
    | `globalServiceId` | o identificador único do serviço, uma URN |
    | `serviceCategory` | 30 para o serviço com aplicação bootstrap, o caso deste guia; 31 e 32 são serviços adicionais, sem BAM nem BALD, listados em `additionalServices` de um serviço 30 |
-   | `majorChannelNo`, `minorChannelNo` | o número virtual no catálogo, aqui 10.4 |
-   | `sltSvcSeqNum` | a versão da entrada; comece em 0 |
-   | `bam` | a aplicação bootstrap do serviço, no catálogo: nome, descrição até 40 caracteres, cores e dois ícones SVG de até 16 kB |
-   | `mainAvOverTheAir` | se o vídeo principal vem pelo ar; um canal sem nenhum serviço assim some do catálogo |
-   | `receptionQuality` | de 0 a 100; entre serviços iguais em canais diferentes, o catálogo fica com o de melhor recepção |
+   | `majorChannelNo`, `minorChannelNo` | o número virtual no catálogo, aqui 10.5 |
+   | `configuration` | `Broadcast`, pelo ar, ou `Broadband`, por banda larga |
 
-   Os ícones copiados do 1002 servem; troque-os pelos seus quando quiser.
+   Um canal de 6 MHz mostra no máximo quatro serviços no catálogo, e os exemplos já são quatro. Em
+   `canais/10/simulacao.json`, passe a largura de banda para 7:
+
+   ```json
+   {
+       "bsid": 10,
+       "bandwidth": 7,
+       "llsCyclePeriod": 5000
+   }
+   ```
+
+   Também dá para usar outro canal, numa pasta `canais/<bsid>/` nova. Os campos do canal:
+
+   | Arquivo | Campo | O que é | Valores |
+   |---|---|---|---|
+   | `slt.json` | `bsid` | o canal RF, numa lista de um só; o mesmo da pasta | inteiro de 0 a 65535 |
+   | `bamt.json` | `groupingType` | se os serviços do canal aparecem no catálogo como um cartão só | `noGrouping`: cada um no seu cartão; `mandatoryGrouping`: sempre num cartão só; `optionalGrouping`: num cartão só quando o catálogo não cabe expandido |
+   | `simulacao.json` | `bandwidth` | a largura de banda, em MHz; dá quantos serviços pelo ar do canal o catálogo mostra | 6 (quatro), 7 (cinco) ou 8 (seis) |
+   | `simulacao.json` | `llsCyclePeriod` | de quanto em quanto tempo, em ms, o `aop-cc` busca a LLS | até 5000, o padrão |
+
+3. **Escreva a aplicação bootstrap**, em `bam.json`:
+
+   ```json
+   {
+       "appVersion": 1,
+       "appName": "Minha emissora",
+       "appDescription": "Serviço com a minha app",
+       "backgroundColor": "#102030",
+       "foregroundColor": "#FFFFFF",
+       "appIcon": "arquivos/icone.svg",
+       "bannerIcon": "arquivos/banner.svg"
+   }
+   ```
+
+   É o que o catálogo mostra: nome até 20 caracteres, descrição até 40, cores e dois ícones SVG de até
+   16 kB. Os ícones copiados do 1002 servem; troque-os pelos seus quando quiser.
 
 4. **Dê nome próprio aos fluxos.** O `streamId` é único em toda a pasta de emissão, e os que vieram
    do 1002 já são dele. Com o Node e o `ffmpeg`, gere um vídeo seu, que escreve os fluxos e os
-   segmentos do 1004:
+   segmentos do 1005:
 
    ```bash
-   rm -r 1004/fluxos 1004/segmentos
+   rm -r 1005/fluxos 1005/segmentos
    cd <testbed>/bcast-sim
    npm install
    npm run prepare-content -- --source <arquivo de vídeo> --services-dir ~/minha-emissao/servicos \
-       --service-id 1004 --video-stream-id meu-video --audio-stream-id meu-audio
+       --service-id 1005 --video-stream-id meu-video --audio-stream-id meu-audio
    ```
 
    Sem eles, reaproveite os segmentos do 1002 com nomes novos:
 
    ```bash
-   cd 1004
+   cd 1005
    mv segmentos/broadcast-video segmentos/meu-video
    mv segmentos/broadcast-audio segmentos/meu-audio
    mv fluxos/broadcast-video.json fluxos/meu-video.json
@@ -213,41 +216,58 @@ serviço; escolha uma.
    pacote:
 
    ```bash
-   cp -R ~/minha-app ~/minha-emissao/servicos/1004/arquivos/app.pkg
+   cp -R ~/minha-app ~/minha-emissao/servicos/1005/arquivos/app.pkg
    ```
 
    O pacote de entrada é a pasta inteira: passa no carrossel como um objeto só, e cada arquivo dela sai
    com o caminho relativo à pasta.
 
-6. **Declare o carrossel**, em `carrossel.json`:
+6. **Declare o carrossel**, em `stsid.json`, na forma da S-TSID:
 
    ```json
    {
-       "signalingCyclePeriod": 3000,
-       "cycleEpoch": "2026-01-01T00:00:00Z",
-       "flows": [
+       "RS": [
            {
-               "tsi": 10,
-               "cyclePeriod": 10000,
-               "maxExpiresDelta": 120,
-               "files": [
-                   { "contentLocation": "app.pkg", "contentType": "multipart/related" }
-               ]
-           },
-           {
-               "tsi": 12,
-               "cyclePeriod": 1000,
-               "fileTemplate": "live/meu-video/seg/$TOI$.m4s",
-               "files": [
-                   { "contentLocation": "live/meu-video/init.mp4", "contentType": "video/mp4" }
-               ]
-           },
-           {
-               "tsi": 14,
-               "cyclePeriod": 1000,
-               "fileTemplate": "live/meu-audio/seg/$TOI$.m4s",
-               "files": [
-                   { "contentLocation": "live/meu-audio/init.mp4", "contentType": "audio/mp4" }
+               "LS": [
+                   {
+                       "tsi": 10,
+                       "SrcFlow": {
+                           "EFDT": {
+                               "FDT-Instance": {
+                                   "maxExpiresDelta": 120,
+                                   "File": [
+                                       { "Content-Location": "app.pkg", "Content-Type": "multipart/related" }
+                                   ]
+                               }
+                           }
+                       }
+                   },
+                   {
+                       "tsi": 12,
+                       "SrcFlow": {
+                           "EFDT": {
+                               "FDT-Instance": {
+                                   "fileTemplate": "live/meu-video/seg/$TOI$.m4s",
+                                   "File": [
+                                       { "Content-Location": "live/meu-video/init.mp4", "Content-Type": "video/mp4" }
+                                   ]
+                               }
+                           }
+                       }
+                   },
+                   {
+                       "tsi": 14,
+                       "SrcFlow": {
+                           "EFDT": {
+                               "FDT-Instance": {
+                                   "fileTemplate": "live/meu-audio/seg/$TOI$.m4s",
+                                   "File": [
+                                       { "Content-Location": "live/meu-audio/init.mp4", "Content-Type": "audio/mp4" }
+                                   ]
+                               }
+                           }
+                       }
+                   }
                ]
            }
        ]
@@ -256,13 +276,37 @@ serviço; escolha uma.
 
    | Campo | O que é |
    |---|---|
-   | `signalingCyclePeriod` | de quanto em quanto tempo, em ms, a SLS do serviço passa no carrossel |
-   | `cycleEpoch` | o instante a partir do qual as passagens são contadas |
    | `tsi` | o número do fluxo, único no serviço; a BALD aponta para ele |
-   | `cyclePeriod` | quanto dura, em ms, um loop do fluxo; os arquivos dividem o loop em partes iguais, na ordem da lista |
    | `maxExpiresDelta` | por quantos segundos, contados do início da passagem, o arquivo continua valendo; sem ele, não vence |
-   | `contentLocation` | o caminho do arquivo em `arquivos/`; `multipart/related` faz da pasta um pacote de entrada |
+   | `Content-Location` | o caminho do arquivo em `arquivos/`; `multipart/related` faz da pasta um pacote de entrada |
    | `fileTemplate` | só nos fluxos de vídeo e de áudio: o caminho dos segmentos, com `$TOI$` no lugar do número; o único arquivo do fluxo é o `init.mp4` |
+
+   Os tamanhos dos arquivos e o contexto da aplicação em cada fluxo são preenchidos pelo `bcast-sim`
+   ([Os campos que o bcast-sim preenche](../emissora-simulada/#os-campos-que-o-bcast-sim-preenche)).
+
+   Os tempos ficam no `simulacao.json` do serviço, ligados pelo `tsi`:
+
+   ```json
+   {
+       "serviceId": 1005,
+       "receptionQuality": 70,
+       "signalingCyclePeriod": 3000,
+       "flows": [
+           { "tsi": 10, "cyclePeriod": 10000 },
+           { "tsi": 12, "cyclePeriod": 1000 },
+           { "tsi": 14, "cyclePeriod": 1000 }
+       ]
+   }
+   ```
+
+   | Campo | O que é |
+   |---|---|
+   | `receptionQuality` | de 0 a 100; entre serviços iguais em canais diferentes, o catálogo fica com o de melhor recepção |
+   | `signalingCyclePeriod` | de quanto em quanto tempo, em ms, a SLS do serviço passa no carrossel |
+   | `cyclePeriod` | quanto dura, em ms, um loop do fluxo; os arquivos dividem o loop em partes iguais, na ordem da lista |
+
+   Os outros campos e os valores padrão estão em
+   [A simulação](../emissora-simulada/#a-simulação).
 
    O `tsi` só identifica o fluxo: qualquer inteiro serve, desde que não se repita no serviço. Convém
    evitar o 0, que na ROUTE é o do canal da SLS (ATSC A/331, 7.1). Os valores acima (10, 12, 14) são
@@ -274,25 +318,27 @@ serviço; escolha uma.
    `init.mp4`, e 1000 o deixa disponível quase de imediato.
 
    Um arquivo solto, que a aplicação busca pelo caminho, vai num fluxo próprio, com o
-   `contentType` dele, como o `aviso.txt` do 1002. Um `cyclePeriod` maior deixa a aplicação mais
+   `Content-Type` dele, como o `aviso.txt` do 1002. Um `cyclePeriod` maior deixa a aplicação mais
    tempo sem chegar a quem acabou de sintonizar; um `maxExpiresDelta` menor que o `cyclePeriod` deixa
    o arquivo indisponível entre uma passagem e outra.
 
-7. **Declare a aplicação**, em `aplicacao.json`:
+7. **Declare a aplicação**, em `bald.json`:
 
    ```json
-   [
-       {
-           "appContextId": "urn:sbtvd:app:1004:minha",
-           "appType": "TV30-Ginga-HTML5",
-           "appId": "urn:sbtvd:app:1004:minha",
-           "appName": "Minha app",
-           "controlCode": "AUTOSTART",
-           "bcastEntryPackageUrl": "app.pkg",
-           "bcastEntryPointUrl": "index.html",
-           "lctTSIRef": [10]
-       }
-   ]
+   {
+       "EntryPackage": [
+           {
+               "appContextId": "urn:sbtvd:app:1005:minha",
+               "appType": "TV30-Ginga-HTML5",
+               "appId": "urn:sbtvd:app:1005:minha",
+               "appName": "Minha app",
+               "controlCode": "AUTOSTART",
+               "bcastEntryPackageUrl": "app.pkg",
+               "bcastEntryPointUrl": "index.html",
+               "lctTSIRef": [10]
+           }
+       ]
+   }
    ```
 
    | Campo | O que é | Tem de bater com |
@@ -300,7 +346,7 @@ serviço; escolha uma.
    | `appContextId` | o contexto da aplicação: a origem em que ela roda e a área do cache | — |
    | `appId` | a aplicação, uma URN | — |
    | `controlCode` | o que o receptor faz com ela ([O ciclo de vida](#o-ciclo-de-vida)) | — |
-   | `bcastEntryPackageUrl` | o pacote de entrada | um `contentLocation` do carrossel, num fluxo de `lctTSIRef` |
+   | `bcastEntryPackageUrl` | o pacote de entrada | um `Content-Location` do carrossel, num fluxo de `lctTSIRef` |
    | `bcastEntryPointUrl` | o documento de entrada, dentro do pacote | um arquivo de `arquivos/app.pkg/` |
    | `lctTSIRef` | os fluxos do carrossel que trazem os arquivos da aplicação | os `tsi` do carrossel |
 
@@ -322,11 +368,14 @@ serviço; escolha uma.
    | `bbandEntryPointUrl` | a aplicação por banda larga ([O serviço por banda larga](#o-serviço-por-banda-larga)) |
 
    Sem `validFrom` nem `validUntil`, a aplicação vale sempre. Datas relativas, como "agora", não
-   existem na declaração: escreva o instante.
+   existem no arquivo: escreva o instante.
+
+8. **Escreva o guia de programação**, se quiser, em `sg.json`
+   ([O Service Guide](../emissora-simulada/#o-service-guide)).
 
 </Steps>
 
-Na TV, o 10.4 aparece no catálogo. Escolhido o serviço, a aplicação bootstrap toca o vídeo e, no fim
+Na TV, o 10.5 aparece no catálogo. Escolhido o serviço, a aplicação bootstrap toca o vídeo e, no fim
 da primeira passagem completa do pacote, a aplicação vai para a camada de gráficos: até 10 s depois da
 sintonia, com o `cyclePeriod` acima.
 
@@ -336,58 +385,55 @@ Os passos 1, 2 e 4 são os do serviço pelo ar, com o 1001 no lugar do 1002 como
 
 ```bash
 cd ~/minha-emissao/servicos
-cp -R 1001 1004
-rm -r 1004/arquivos/app 1004/carrossel.json
+cp -R 1001 1005
+rm -r 1005/arquivos/app 1005/stsid.json
 ```
 
 O vídeo do 1001 tem os fluxos `synthetic-video` e `synthetic-audio`, a renomear como no passo 4.
 
 <Steps>
 
-1. **Escreva a entrada do serviço.** Em `servico.json`, a SLT e a BAM são as do serviço pelo ar, e
-   mudam três pontos:
+1. **Escreva a entrada do serviço.** A do `slt.json` é a do serviço pelo ar, com dois campos
+   diferentes; o `bam.json` é o mesmo:
 
    ```json
-   "slt": {
-       "broadbandAccessRequired": true,
-       "svcInetUrl": [
-           { "urlType": 1, "url": "${SIGNALING_BASE_URL}sls/1004" }
-       ]
-   },
-   "delivery": {
-       "configuration": "Broadband",
-       "mainAvOverTheAir": true,
-       "receptionQuality": 80,
-       "unicastBasePatterns": ["${LIVE_BASE_URL}"]
+   "broadbandAccessRequired": true,
+   "configuration": "Broadband"
+   ```
+
+   O endereço da SLS, que não passa pelo ar, é preenchido pelo `bcast-sim`.
+
+2. **Escreva a simulação**, em `simulacao.json`, sem fluxos, porque não há carrossel:
+
+   ```json
+   {
+       "serviceId": 1005,
+       "receptionQuality": 80
    }
    ```
 
-   | Campo | O que é |
-   |---|---|
-   | `svcInetUrl` com `urlType` 1 | onde o receptor busca a SLS do serviço, que não passa pelo ar |
-   | `unicastBasePatterns` | as bases de onde o vídeo pode vir; tem de ter `${LIVE_BASE_URL}`, a base do vídeo do `bcast-sim` |
-
-   `${SIGNALING_BASE_URL}` e `${LIVE_BASE_URL}` são trocados pelos endereços que o compose define.
-
-2. **Declare a aplicação**, em `aplicacao.json`, com o endereço do documento de entrada em
+3. **Declare a aplicação**, em `bald.json`, com o endereço do documento de entrada em
    `bbandEntryPointUrl`, sem pacote nem `lctTSIRef`:
 
    ```json
-   [
-       {
-           "appContextId": "urn:sbtvd:app:1004:minha",
-           "appType": "TV30-Ginga-HTML5",
-           "appId": "urn:sbtvd:app:1004:minha",
-           "appName": "Minha app",
-           "controlCode": "AUTOSTART",
-           "bbandEntryPointUrl": "http://host.docker.internal:5173/index.html"
-       }
-   ]
+   {
+       "EntryPackage": [
+           {
+               "appContextId": "urn:sbtvd:app:1005:minha",
+               "appType": "TV30-Ginga-HTML5",
+               "appId": "urn:sbtvd:app:1005:minha",
+               "appName": "Minha app",
+               "controlCode": "AUTOSTART",
+               "bbandEntryPointUrl": "http://host.docker.internal:5173/index.html"
+           }
+       ]
+   }
    ```
 
    O endereço é visto de dentro do container. `host.docker.internal` é o host: um servidor de
    desenvolvimento rodando na sua máquina, na porta dele. Para a aplicação servida pelo próprio
-   `bcast-sim`, a pasta vai em `arquivos/app/` e o endereço é `${SERVICES_BASE_URL}1004/app/index.html`.
+   `bcast-sim`, a pasta vai em `arquivos/app/` e o endereço é `${SERVICES_BASE_URL}1005/app/index.html`;
+   o compose define a `${SERVICES_BASE_URL}`.
 
 </Steps>
 
@@ -398,7 +444,7 @@ relativos não têm esse problema.
 
 ## O ciclo de vida
 
-O `controlCode` de cada aplicação de `aplicacao.json` diz o que o receptor faz com ela:
+O `controlCode` de cada aplicação de `bald.json` diz o que o receptor faz com ela:
 
 | `controlCode` | O que acontece |
 |---|---|
@@ -423,10 +469,10 @@ As regras e um simulador estão em [Camada de transporte simulada](../camada-de-
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
-| O serviço não aparece no catálogo | a declaração foi recusada, ou o serviço não está em `services` do canal | `docker logs bcast-sim` diz o arquivo e o motivo |
-| O serviço não aparece, e o log não acusa nada | o canal já tem o máximo de serviços para a largura de banda | mude o serviço para outro canal |
+| O serviço não aparece no catálogo | um arquivo foi recusado, ou o serviço não está no `slt.json` do canal | `docker logs bcast-sim` diz o arquivo e o motivo |
+| O serviço não aparece, e o log não acusa nada | o canal já tem o máximo de serviços para a largura de banda | aumente o `bandwidth` do canal, ou mude o serviço para outro |
 | O vídeo toca e a aplicação não abre | o pacote ainda não passou inteiro no carrossel, ou o `controlCode` não lança | espere um `cyclePeriod` do fluxo do pacote; confira o `controlCode` |
-| A aplicação abre e um arquivo dela dá 404 | o arquivo não está no pacote nem no carrossel, não passou ainda ou venceu | confira o `contentLocation`, o `lctTSIRef` e o `maxExpiresDelta` |
+| A aplicação abre e um arquivo dela dá 404 | o arquivo não está no pacote nem no carrossel, não passou ainda ou venceu | confira o `Content-Location`, o `lctTSIRef` e o `maxExpiresDelta` |
 | A aplicação por banda larga não abre | o servidor não é alcançável de dentro do container | use `host.docker.internal`, e não `localhost`, no `bbandEntryPointUrl` |
 | Uma mudança na pasta não muda nada | o vigia de arquivos parou, no Docker Desktop | `docker restart bcast-sim` |
 

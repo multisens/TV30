@@ -165,7 +165,7 @@ ver o que o gerente de ciclo de vida decidiu: `docker logs aop-cc`.
 | Não carrega com a TV aberta de outra máquina | `*.apps.localhost` só resolve na máquina de quem abre a página | `APPS_DOMAIN` com um domínio resolvível na rede, com `*.<domínio>` apontando para a máquina da casca, e `docker compose up -d aop-shell` |
 | Não carrega com a comporta publicada em outra porta | A origem da aplicação usa `OBJECT_PROXY_PUBLIC_PORT`, que o `aop-cc` e a casca leem | Mude a porta só pelo `OBJECT_PROXY_PUBLIC_PORT`, e `docker compose up -d aop-cc aop-shell` |
 | `unknown application origin` (404) | A origem não é de uma aplicação do serviço sintonizado: a aplicação foi encerrada ou trocada, ou outro serviço foi sintonizado, e a página antiga ficou aberta | Abra o serviço de novo pelo catálogo |
-| Um arquivo da aplicação dá `not in the carousel nor in the cache` (404) | O arquivo não está no carrossel do contexto da aplicação, nem no Application Context Cache | Confira o `carrossel.json` e o `appContextIdList` do fluxo ou do arquivo ([Emissora simulada](../emissora-simulada/#declarar-um-serviço)) |
+| Um arquivo da aplicação dá `not in the carousel nor in the cache` (404) | O arquivo não está no carrossel do contexto da aplicação, nem no Application Context Cache | Confira o `stsid.json` e o `lctTSIRef` da aplicação no `bald.json` ([Emissora simulada](../emissora-simulada/#declarar-um-serviço)) |
 | Um arquivo da aplicação dá `not passed since the tuning, or expired` (404) | O arquivo ainda não passou no carrossel desde a sintonia, ou venceu (`maxExpiresDelta`) | Tente de novo depois da passagem seguinte; o tempo depende do `cyclePeriod` do fluxo |
 | `origin of the object failed` ou `origin of the entry package failed` (502) | A comporta não alcança o `bcast-sim` | `docker logs aop-cc`; confira se o `bcast-sim` está de pé |
 | A casca não sobe: `APPS_DOMAIN invalido` ou `AOP_PUBLIC_PORT invalida` | Valor fora do formato | Corrija o `.env` |
@@ -250,6 +250,7 @@ anuncia.
 | Sintoma | Causa | O que fazer |
 |---|---|---|
 | Um serviço declarado não aparece no catálogo | A declaração foi recusada pelo esquema, ou quebra uma regra entre arquivos | `docker logs bcast-sim` diz o arquivo e o motivo |
+| Nenhum serviço de uma pasta de emissão própria aparece, e o log diz `emission folder in the old format` | A pasta é do formato anterior ao dos arquivos por tabela | Converta-a com `npm run migrate` ([Converter uma pasta do formato anterior](../emissora-simulada/#converter-uma-pasta-do-formato-anterior)) |
 | O canal inteiro some do catálogo | Nenhum serviço do canal tem `mainAvOverTheAir` | Ponha `mainAvOverTheAir: true` num serviço do canal |
 | No Docker Desktop, uma mudança na pasta de emissão não muda o que o `bcast-sim` serve | O vigia de arquivos deixa de ver as mudanças do bind mount depois de algumas ([bcast-sim#1](https://github.com/multisens/bcast-sim/issues/1)) | `docker restart bcast-sim` |
 

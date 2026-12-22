@@ -21,6 +21,19 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
   both without building them.
 - State of the 73 Ginga-NCL units in the units map of the documentation,
   with what is missing in the partial ones.
+- Service Guide of each service in the emission folder (`sg.json`; ATSC A/332,
+  5.2.2; ABNT NBR 25602, Annex D), with a schedule that repeats every day. It
+  does not reach the receiver yet: only the export has it.
+- `npm run export-emission`, in `bcast-sim`, writes the complete tables and
+  fragments of an emission folder, as the receiver gets them.
+
+### Changed
+
+- The emission folder of `bcast-sim` has one file per LLS table and SLS
+  fragment, with the names of the standard and only the fields the author
+  decides; the simulator fills the derived ones and refuses them when
+  written. What only the simulation has is in `simulacao.json`. A folder in
+  the previous format is refused; `npm run migrate` converts it.
 
 ## [1.10.0] - 2026-12-19
 
