@@ -273,7 +273,9 @@ export const mqttTopics: NameTree = {
                 + 'disponibilidade, com os tipos e os tamanhos de tela (A.3.20.4, Tabela A.19), e os '
                 + 'relatos das cópias, com o dispositivo que os fez. Em <code>.../doc/effects</code>, cada '
                 + 'ação do motor sobre um <code>&lt;effect&gt;</code>, com o tipo e as propriedades, ao gestor '
-                + 'de efeitos sensoriais (A.3.19, A.4.8).',
+                + 'de efeitos sensoriais (A.3.19, A.4.8). Em <code>.../doc/edit</code> e '
+                + '<code>.../doc/edit/stored</code>, os comandos de edição para o documento no ar e para o de '
+                + 'uma aplicação fora do ar, com a resposta em <code>.../doc/edit/result</code> (A.3.22.2).',
         }),
         topic({
             name: 'aop/remote-devices/cleared',

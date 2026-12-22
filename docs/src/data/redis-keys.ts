@@ -274,7 +274,7 @@ export const redisKeys: NameTree = {
                 'tv30_private_base_documents_remove', 'tv30_cache_put', 'tv30_cache_remove'],
             holds: 'Os documentos NCL que os comandos de edição do serviço mudaram ou salvaram (A.3.22.2): o de '
                 + 'entrada de cada aplicação, por <code>appId</code>, e os acrescentados como conteúdo, pelo '
-                + 'endereço, com o <code>Last-Modified</code> do original. Só o salvo continua quando a base fecha.',
+                + 'endereço, com o SHA-256 do original. Só o salvo continua quando a base fecha.',
         }),
         family({
             name: 'cache:meta:{appContextId}',

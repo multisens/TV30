@@ -181,11 +181,14 @@ A emissora as controla pelos comandos de edição do fluxo DASH (A.3.22.2), decl
 | `removeApplication` | encerra a aplicação e a tira da base e do cache, até a próxima BALD |
 | `removeDocument` | com o documento de entrada de uma aplicação, o mesmo que o `removeApplication`. Um documento acrescentado sai da base, e a aplicação continua no ar; se ele já está numa `<media>`, continua ali até um `removeNode` |
 | `startDocument`, `stopDocument` | inicia ou encerra a aplicação. Com um `startTime` futuro, o `startDocument` espera o instante; com um já passado, o documento abre no ponto em que estaria agora, como se ninguém tivesse apertado tecla |
-| `pauseDocument`, `resumeDocument`, `setPropertyValue`, `addNode`, `removeNode`, `addInterface`, `removeInterface`, `addLink`, `removeLink` | altera o documento NCL no ar |
+| `pauseDocument`, `resumeDocument` | pausa ou retoma o documento NCL no ar |
+| `setPropertyValue`, `addNode`, `removeNode`, `addInterface`, `removeInterface`, `addLink`, `removeLink` | altera o documento NCL de uma base aberta. O que está no ar muda na tela; o que não está já abre alterado |
 
 O documento alterado fica na base e é ele que abre quando a aplicação volta, até a base fechar (se a
-aplicação não for persistida) ou o carrossel trazer uma versão nova do original. Um comando para a base
-de outro serviço é recusado, e o motivo de toda recusa está no log do `aop-cc`.
+aplicação não for persistida, nem o documento salvo) ou chegar uma versão nova do original, avulsa, no
+pacote ou por banda larga. As edições feitas até então se perdem, também as salvas. A aplicação no ar
+continua com a versão que abriu, e a edição que ela receber muda só a tela. Um comando para a base de
+outro serviço é recusado, e o motivo de toda recusa está no log do `aop-cc`.
 
 ## O ciclo de vida
 
