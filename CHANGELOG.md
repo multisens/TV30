@@ -14,6 +14,14 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
 
 ## [Unreleased]
 
+### Added
+
+- Published images of the Ginga-NCL engine and its Player
+  (`tv30-ncl-engine`, `tv30-ncl-player`): the default installation starts
+  both without building them.
+- State of the 73 Ginga-NCL units in the units map of the documentation,
+  with what is missing in the partial ones.
+
 ## [1.10.0] - 2026-12-19
 
 ### Added
