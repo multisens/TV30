@@ -147,6 +147,7 @@ Os valores padrão são os do perfil de receptor 4K@60.
 | Base ativa | As aplicações da base ativa, e das abertas sob a base padrão ativa, podem ser lançadas |
 | `documentId` | O `appId` (Tabela A.39) ou o `id` do documento no ar; o motor só recebe o segundo |
 | `startDocument` com `interfaceId` | A aplicação abre, e o documento recomeça pela interface |
+| `addDocument` de documento fora da BALD | Entra nos arquivos da aplicação NCL no ar, ou da próxima a ir ao ar, até a base fechar ou a aplicação sair dela; não inicia sozinho |
 | `startTime` já passado | A aplicação abre, e o documento recomeça no ponto em que estaria agora |
 | `location` | Só a memória interna; `extMem` é recusado |
 | Partida | Fecha as bases que ficaram abertas |
