@@ -145,9 +145,9 @@ Os valores padrão são os do perfil de receptor 4K@60.
 | Alcance da base padrão | Um comando com o `baseId` dela alcança as aplicações das bases abertas aninhadas nela |
 | Instante do comando | O `eventTime`, contado a partir do `currentTime` do tocador; a troca de serviço descarta os que esperam |
 | Base ativa | As aplicações da base ativa, e das abertas sob a base padrão ativa, podem ser lançadas |
-| `documentId` | O `appId` (Tabela A.39) ou o `id` do documento no ar |
+| `documentId` | O `appId` (Tabela A.39) ou o `id` do documento no ar; o motor só recebe o segundo |
 | `startDocument` com `interfaceId` | A aplicação abre, e o documento recomeça pela interface |
-| `startTime` já passado | O documento começa do início, com um aviso no log |
+| `startTime` já passado | A aplicação abre, e o documento recomeça no ponto em que estaria agora |
 | `location` | Só a memória interna; `extMem` é recusado |
 | Partida | Fecha as bases que ficaram abertas |
 

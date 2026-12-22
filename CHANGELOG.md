@@ -36,7 +36,8 @@ WebServices until 1.2.0, when `aop-shell` and `tv3ws` are forked from it.
 - NCL editing commands carried by the DASH stream (A.3.22.2) run at their
   instant: they open, activate, save and close the private bases of the
   service, add, start, stop and remove its applications, and change the NCL
-  document on screen. The changed document is the one that opens when the
+  document on screen. A document started with a `startTime` already past
+  opens where it would be by now. The changed document is the one that opens when the
   application comes back. The commands for the bases of the `<head>` are
   refused.
 

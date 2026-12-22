@@ -1039,7 +1039,7 @@
   status: partial
   box: ginga-ncl
   group: ncl
-  note: Atribuição de propriedade, ciclo de vida do documento e inclusão e remoção de nó, interface e elo. Os comandos da transmissão e os de um script NCLua são executados; os da base privada e da aplicação, só os da transmissão. Faltam os comandos das bases do head.
+  note: Atribuição de propriedade, ciclo de vida do documento e inclusão e remoção de nó, interface e elo. Os comandos da transmissão e os de um script NCLua são executados; os da base privada e da aplicação, só os da transmissão. Faltam os comandos das bases do head e, no documento iniciado com startTime já passado, o deslocamento dos scripts NCLua e do que depende do fim de um áudio ou vídeo sem duração declarada.
 - id: ncl-multiDevice
   nature: API
   sections: A.3.20
